@@ -8,6 +8,8 @@
   failed_when: false
   loop:
     - "{{ homarr_name }}.service"
+    - "{{ homarr_volume_data }}-volume.service"
+    - "{{ homarr_name }}-network.service"
 
 - name: Destroy containers
   containers.podman.podman_container:
