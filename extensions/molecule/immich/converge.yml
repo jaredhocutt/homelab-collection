@@ -5,6 +5,10 @@
   vars:
     immich_traefik_enable: false
     immich_postgres_password: test-postgres-password
+    immich_container_user: "2201:2201"
+    immich_volume_data_options:
+      - User=2201
+      - Group=2201
   tasks:
     - name: Include immich role
       ansible.builtin.include_role:

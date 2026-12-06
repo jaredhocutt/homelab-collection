@@ -4,13 +4,14 @@
 immich_name: immich
 
 immich_image: ghcr.io/immich-app/immich-server
-immich_image_tag: release
+immich_image_tag: v3
+# The machine learning image version must match the server image version
 immich_machine_learning_image: ghcr.io/immich-app/immich-machine-learning
-immich_machine_learning_image_tag: release
+immich_machine_learning_image_tag: "{{ immich_image_tag }}"
 immich_postgres_image: ghcr.io/immich-app/postgres
 immich_postgres_image_tag: 14-vectorchord0.4.3-pgvectors0.2.0
-immich_redis_image: ghcr.io/valkey-io/valkey
-immich_redis_image_tag: 8-bookworm
+immich_redis_image: docker.io/valkey/valkey
+immich_redis_image_tag: "9"
 
 immich_volume_data: "{{ immich_name }}-data"
 immich_machine_learning_volume_cache: "{{ immich_name }}-machine-learning-cache"
@@ -33,6 +34,9 @@ immich_container_secrets: []
 immich_container_volumes: []
 immich_container_labels: {}
 immich_container_quadlet_options: []
+# UID:GID the server runs as, e.g. "2201:2201". Empty runs as the image's
+# root. An NFS-backed data volume needs it, since TrueNAS squashes root.
+immich_container_user: ""
 
 immich_machine_learning_container_env: {}
 immich_machine_learning_container_secrets: []

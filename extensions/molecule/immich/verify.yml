@@ -44,33 +44,44 @@
           - "'immich-data.volume:/data' in (container_quadlet.content | b64decode)"
           - "'/etc/localtime:/etc/localtime:ro' in (container_quadlet.content | b64decode)"
           - "'2283:2283' in (container_quadlet.content | b64decode)"
+          - "'User=2201' in (container_quadlet.content | b64decode)"
+          - "'Group=2201' in (container_quadlet.content | b64decode)"
+          - "'NoNewPrivileges=true' in (container_quadlet.content | b64decode)"
+          - "'DropCapability=NET_RAW' in (container_quadlet.content | b64decode)"
+          - "'Requires=immich-postgres.service' in (container_quadlet.content | b64decode)"
+          - "'Requires=immich-redis.service' in (container_quadlet.content | b64decode)"
 
     - name: Read postgres container quadlet contents
       ansible.builtin.slurp:
         src: "{{ quadlet_dir }}/immich-postgres.container"
       register: postgres_quadlet
 
-    - name: Assert postgres container quadlet has the expected image
+    - name: Assert postgres container quadlet has the expected image and stops with immich
       ansible.builtin.assert:
         that:
           - "'ghcr.io/immich-app/postgres' in (postgres_quadlet.content | b64decode)"
+          - "'PartOf=immich.service' in (postgres_quadlet.content | b64decode)"
 
     - name: Read redis container quadlet contents
       ansible.builtin.slurp:
         src: "{{ quadlet_dir }}/immich-redis.container"
       register: redis_quadlet
 
-    - name: Assert redis container quadlet has the expected image
+    - name: Assert redis container quadlet has the expected image and stops with immich
       ansible.builtin.assert:
         that:
-          - "'ghcr.io/valkey-io/valkey' in (redis_quadlet.content | b64decode)"
+          - "'docker.io/valkey/valkey' in (redis_quadlet.content | b64decode)"
+          - "'PartOf=immich.service' in (redis_quadlet.content | b64decode)"
 
     - name: Read machine learning container quadlet contents
       ansible.builtin.slurp:
         src: "{{ quadlet_dir }}/immich-machine-learning.container"
       register: machine_learning_quadlet
 
-    - name: Assert machine learning container quadlet has the expected image
+    - name: Assert machine learning container quadlet has the expected image and starts and stops with immich
       ansible.builtin.assert:
         that:
           - "'ghcr.io/immich-app/immich-machine-learning' in (machine_learning_quadlet.content | b64decode)"
+          - "'MACHINE_LEARNING_MODEL_REVISION=v2' in (machine_learning_quadlet.content | b64decode)"
+          - "'PartOf=immich.service' in (machine_learning_quadlet.content | b64decode)"
+          - "'WantedBy=immich.service' in (machine_learning_quadlet.content | b64decode)"

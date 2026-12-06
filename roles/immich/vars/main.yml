@@ -13,7 +13,8 @@ immich_container_env_defaults:
   REDIS_HOSTNAME: "{{ immich_name }}-redis"
   IMMICH_MACHINE_LEARNING_URL: http://{{ immich_name }}-machine-learning:3003
 
-immich_machine_learning_container_env_defaults: {}
+immich_machine_learning_container_env_defaults:
+  MACHINE_LEARNING_MODEL_REVISION: v2
 
 immich_postgres_container_env_defaults:
   POSTGRES_INITDB_ARGS: --data-checksums

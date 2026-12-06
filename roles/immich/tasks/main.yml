@@ -70,6 +70,10 @@
     volumes: "{{ lookup('jaredhocutt.homelab.container_config', 'volumes', container='postgres') }}"
     labels: "{{ lookup('jaredhocutt.homelab.container_config', 'labels', container='postgres') }}"
     quadlet_options: "{{ lookup('jaredhocutt.homelab.container_config', 'quadlet_options', container='postgres') }}"
+    security_opt:
+      - no-new-privileges
+    cap_drop:
+      - NET_RAW
     shm_size: 128mb
     healthcheck_interval: 30s
     healthcheck_retries: 5
@@ -93,11 +97,15 @@
     volumes: "{{ lookup('jaredhocutt.homelab.container_config', 'volumes', container='redis') }}"
     labels: "{{ lookup('jaredhocutt.homelab.container_config', 'labels', container='redis') }}"
     quadlet_options: "{{ lookup('jaredhocutt.homelab.container_config', 'quadlet_options', container='redis') }}"
+    security_opt:
+      - no-new-privileges
+    cap_drop:
+      - NET_RAW
     healthcheck_interval: 30s
     healthcheck_retries: 5
     healthcheck_start_period: 20s
     healthcheck_timeout: 3s
-    healthcheck: CMD-SHELL redis-cli ping | grep PONG
+    healthcheck: CMD-SHELL redis-cli ping | grep -q PONG || exit 1
     healthcheck_failure_action: kill
     sdnotify: healthy
     quadlet_file_mode: "0600"
@@ -115,6 +123,16 @@
     volumes: "{{ lookup('jaredhocutt.homelab.container_config', 'volumes', container='machine_learning') }}"
     labels: "{{ lookup('jaredhocutt.homelab.container_config', 'labels', container='machine_learning') }}"
     quadlet_options: "{{ lookup('jaredhocutt.homelab.container_config', 'quadlet_options', container='machine_learning') }}"
+    security_opt:
+      - no-new-privileges
+    cap_drop:
+      - NET_RAW
+    healthcheck_interval: 30s
+    healthcheck_retries: 5
+    healthcheck_start_period: 30s
+    healthcheck_timeout: 10s
+    healthcheck: CMD-SHELL python3 healthcheck.py
+    healthcheck_failure_action: kill
     quadlet_file_mode: "0600"
     state: quadlet
   notify: Restart machine_learning for {{ immich_name }}
@@ -132,12 +150,17 @@
     volumes: "{{ lookup('jaredhocutt.homelab.container_config', 'volumes') }}"
     labels: "{{ lookup('jaredhocutt.homelab.container_config', 'labels') }}"
     quadlet_options: "{{ lookup('jaredhocutt.homelab.container_config', 'quadlet_options') }}"
+    security_opt:
+      - no-new-privileges
+    cap_drop:
+      - NET_RAW
+    user: "{{ immich_container_user | default(omit, true) }}"
     publish: "{{ immich_traefik_enable | ternary(omit, immich_ports) }}"
     healthcheck_interval: 30s
     healthcheck_retries: 5
     healthcheck_start_period: 30s
     healthcheck_timeout: 10s
-    healthcheck: CMD-SHELL curl -f http://localhost:2283/api/server/ping || exit 1
+    healthcheck: CMD-SHELL immich-healthcheck
     healthcheck_failure_action: kill
     quadlet_file_mode: "0600"
     state: quadlet
