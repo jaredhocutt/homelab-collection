@@ -1,0 +1,11 @@
+---
+# defaults file for jaredhocutt.homelab.ups_client
+
+# none removes any client this role installed. apcupsd isn't implemented yet.
+ups_client_type: none
+
+ups_client_nut_ups: ups
+ups_client_nut_host: ""
+ups_client_nut_port: 3493
+ups_client_nut_user: upsclient
+ups_client_nut_password: ""

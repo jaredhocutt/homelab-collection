@@ -1,0 +1,10 @@
+---
+# handlers file for jaredhocutt.homelab.ups_client
+
+- name: Restart nut-monitor
+  ansible.builtin.systemd:
+    name: nut-monitor.service
+    state: restarted
+    enabled: true
+    daemon_reload: true
+  become: true

@@ -1,0 +1,6 @@
+{{ ansible_managed | comment }}
+
+RUN_AS_USER nut
+MONITOR {{ ups_client_nut_ups }}@{{ ups_client_nut_host }}:{{ ups_client_nut_port }} 1 {{ ups_client_nut_user }} "{{ ups_client_nut_password }}" secondary
+SHUTDOWNCMD "/usr/bin/systemctl poweroff"
+SHUTDOWNEXIT -1

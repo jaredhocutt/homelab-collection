@@ -1,0 +1,82 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Stat upsmon.conf
+      ansible.builtin.stat:
+        path: /etc/ups/upsmon.conf
+      register: upsmon_conf_stat
+
+    - name: Assert upsmon.conf is readable only by root and nut
+      ansible.builtin.assert:
+        that:
+          - upsmon_conf_stat.stat.pw_name == 'root'
+          - upsmon_conf_stat.stat.gr_name == 'nut'
+          - upsmon_conf_stat.stat.mode == '0640'
+
+    - name: Read upsmon.conf
+      ansible.builtin.slurp:
+        src: /etc/ups/upsmon.conf
+      register: upsmon_conf
+      become: true
+
+    - name: Assert upsmon monitors the UPS and lingers after shutdown
+      ansible.builtin.assert:
+        that:
+          - >-
+            upsmon_conf.content | b64decode is search(
+            'MONITOR ups@127.0.0.1:3493 1 upsclient "molecule-password" secondary')
+          - upsmon_conf.content | b64decode is search('SHUTDOWNEXIT -1')
+
+    - name: Get the NUT units
+      ansible.builtin.systemd:
+        name: "{{ item }}"
+      register: nut_units
+      loop:
+        - nut-monitor.service
+        - nut.target
+
+    - name: Assert nut-monitor runs, starts at boot and stops after the network-online target
+      ansible.builtin.assert:
+        that:
+          - nut_units.results[0].status.ActiveState == 'active'
+          - nut_units.results[0].status.UnitFileState == 'enabled'
+          - nut_units.results[1].status.UnitFileState == 'enabled'
+          - "'network-online.target' in nut_units.results[0].status.Before.split()"
+
+    - name: Rerun ups_client with no UPS
+      ansible.builtin.include_role:
+        name: jaredhocutt.homelab.ups_client
+      vars:
+        ups_client_type: none
+
+    - name: Stat the removed files
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      register: removed
+      loop:
+        - /etc/ups/upsmon.conf
+        - /etc/systemd/system/nut-monitor.service.d
+        - /usr/bin/upsmon
+
+    - name: Assert the NUT client and its files are gone
+      ansible.builtin.assert:
+        that: removed.results | selectattr('stat.exists') | list | length == 0
+
+    - name: Rerun ups_client with an unsupported type
+      block:
+        - name: Include ups_client with apcupsd
+          ansible.builtin.include_role:
+            name: jaredhocutt.homelab.ups_client
+          vars:
+            ups_client_type: apcupsd
+
+        - name: Fail because apcupsd was accepted
+          ansible.builtin.fail:
+            msg: ups_client accepted apcupsd, which isn't implemented
+      rescue:
+        - name: Assert it failed on the type check
+          ansible.builtin.assert:
+            that: ansible_failed_result.msg is search('ups_client_type must be one of')
+            fail_msg: "{{ ansible_failed_result.msg }}"

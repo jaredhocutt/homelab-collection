@@ -1,0 +1,60 @@
+---
+
+- name: Assert the NUT server and credentials are set
+  ansible.builtin.assert:
+    that:
+      - ups_client_nut_host | length > 0
+      - ups_client_nut_user | length > 0
+      - ups_client_nut_password | length > 0
+    fail_msg: ups_client_nut_host, ups_client_nut_user and ups_client_nut_password must be set
+    quiet: true
+
+- name: Install the NUT client
+  ansible.builtin.dnf:
+    name: nut-client
+    state: present
+  become: true
+
+# Holds the password
+- name: Configure upsmon
+  ansible.builtin.template:
+    src: upsmon.conf.j2
+    dest: /etc/ups/upsmon.conf
+    owner: root
+    group: nut
+    mode: "0640"
+  diff: false
+  notify: Restart nut-monitor
+  become: true
+
+- name: Create nut-monitor drop-in directory
+  ansible.builtin.file:
+    path: "{{ ups_client_nut_dropin_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+
+- name: Order nut-monitor's shutdown
+  ansible.builtin.copy:
+    src: shutdown-order.conf
+    dest: "{{ ups_client_nut_dropin_dir }}/shutdown-order.conf"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart nut-monitor
+  become: true
+
+- name: Flush handlers
+  ansible.builtin.meta: flush_handlers
+
+- name: Enable and start nut-monitor
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: started
+    enabled: true
+  become: true
+  loop:
+    - nut-monitor.service
+    - nut.target

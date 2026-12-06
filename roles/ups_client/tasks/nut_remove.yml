@@ -1,0 +1,38 @@
+---
+# Reverses nut.yml when ups_client_type isn't nut
+
+- name: Stop and disable nut-monitor
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: stopped
+    enabled: false
+  become: true
+  failed_when: false
+  loop:
+    - nut-monitor.service
+    - nut.target
+
+# Before the package, so no .rpmsave copy keeps the password
+- name: Remove the NUT client configuration
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  become: true
+  loop:
+    - /etc/ups/upsmon.conf
+    - "{{ ups_client_nut_dropin_dir }}"
+  register: _ups_client_nut_config
+
+- name: Remove the NUT client
+  ansible.builtin.dnf:
+    name: nut-client
+    state: absent
+    # Also removes dependencies nothing else needs (as dnf autoremove would)
+    autoremove: true
+  become: true
+
+- name: Reload systemd daemon
+  ansible.builtin.systemd:
+    daemon_reload: true
+  become: true
+  when: _ups_client_nut_config.changed  # noqa: no-handler

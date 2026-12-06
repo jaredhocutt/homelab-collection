@@ -1,0 +1,8 @@
+---
+# vars file for jaredhocutt.homelab.ups_client
+
+ups_client_types:
+  - none
+  - nut
+
+ups_client_nut_dropin_dir: /etc/systemd/system/nut-monitor.service.d

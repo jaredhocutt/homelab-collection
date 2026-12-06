@@ -1,0 +1,12 @@
+---
+- name: Converge
+  hosts: all
+  gather_facts: false
+  vars:
+    ups_client_type: nut
+    ups_client_nut_host: 127.0.0.1
+    ups_client_nut_password: molecule-password
+  tasks:
+    - name: Include ups_client role
+      ansible.builtin.include_role:
+        name: jaredhocutt.homelab.ups_client

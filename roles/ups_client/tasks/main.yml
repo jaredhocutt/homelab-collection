@@ -1,0 +1,18 @@
+---
+# tasks file for jaredhocutt.homelab.ups_client
+
+- name: Assert the UPS client type is supported
+  ansible.builtin.assert:
+    that: ups_client_type in ups_client_types
+    fail_msg: >-
+      ups_client_type must be one of {{ ups_client_types | join(', ') }}
+      (apcupsd isn't implemented yet), not {{ ups_client_type }}
+    quiet: true
+
+- name: Remove the NUT client
+  ansible.builtin.include_tasks: nut_remove.yml
+  when: ups_client_type != 'nut'
+
+- name: Install and configure the NUT client
+  ansible.builtin.include_tasks: nut.yml
+  when: ups_client_type == 'nut'
