@@ -1,0 +1,24 @@
+---
+# defaults file for jaredhocutt.homelab.beszel_agent
+
+beszel_agent_name: beszel-agent
+
+beszel_agent_image: docker.io/henrygd/beszel-agent
+beszel_agent_image_tag: latest
+
+beszel_agent_volume_data: "{{ beszel_agent_name }}-data"
+
+beszel_agent_secrets: {}
+beszel_agent_volumes: []
+
+beszel_agent_container_env: {}
+beszel_agent_container_secrets: []
+beszel_agent_container_volumes: []
+beszel_agent_container_labels: {}
+beszel_agent_container_quadlet_options: []
+
+# Where the agent reaches the Podman API (DOCKER_HOST). The role mounts no
+# socket: attach a socket_proxy instance and point this at it
+# (tcp://127.0.0.1:2375), or mount the host socket through
+# beszel_agent_container_volumes.
+beszel_agent_docker_host: unix:///var/run/docker.sock

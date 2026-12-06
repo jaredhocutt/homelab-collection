@@ -1,0 +1,56 @@
+---
+# vars file for jaredhocutt.homelab.beszel_agent
+
+###############################################################################
+# Environment
+###############################################################################
+
+# The agent connects out to the hub over WebSocket (HUB_URL and TOKEN) and
+# checks the hub's signature with KEY, the hub's public key. LISTEN is its SSH
+# server, the hub's fallback when no WebSocket is connected.
+beszel_agent_container_env_defaults:
+  LISTEN: "45876"
+  HUB_URL: "{{ beszel_agent_hub_url }}"
+  KEY: "{{ beszel_agent_key }}"
+  DOCKER_HOST: "{{ beszel_agent_docker_host }}"
+
+###############################################################################
+# Secrets
+###############################################################################
+
+beszel_agent_secrets_defaults:
+  beszel_agent_token: "{{ beszel_agent_token }}"
+
+beszel_agent_secrets_combined: >-
+  {{ beszel_agent_secrets_defaults
+  | combine(beszel_agent_secrets, recursive=True) }}
+
+beszel_agent_container_secrets_defaults:
+  - beszel_agent_token,type=env,target=TOKEN
+
+###############################################################################
+# Volumes
+###############################################################################
+
+beszel_agent_volumes_defaults:
+  - name: "{{ beszel_agent_volume_data }}"
+    options: "{{ beszel_agent_volume_data_options | default(omit) }}"
+
+beszel_agent_volumes_combined: >-
+  {{ beszel_agent_volumes_defaults
+  + beszel_agent_volumes }}
+
+beszel_agent_container_volumes_defaults:
+  - "{{ beszel_agent_volume_data }}.volume:/var/lib/beszel-agent"
+
+###############################################################################
+# Container Labels
+###############################################################################
+
+beszel_agent_container_labels_defaults: {}
+
+###############################################################################
+# Quadlet Options
+###############################################################################
+
+beszel_agent_container_quadlet_options_defaults: []

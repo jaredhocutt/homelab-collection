@@ -1,0 +1,53 @@
+---
+# vars file for jaredhocutt.homelab.beszel
+
+###############################################################################
+# Environment
+###############################################################################
+
+# Used for links in notifications and the agent config the hub generates
+beszel_container_env_defaults:
+  APP_URL: "{{ beszel_app_url }}"
+
+###############################################################################
+# Secrets
+###############################################################################
+
+beszel_secrets_defaults: {}
+
+beszel_secrets_combined: >-
+  {{ beszel_secrets_defaults
+  | combine(beszel_secrets, recursive=True) }}
+
+beszel_container_secrets_defaults: []
+
+###############################################################################
+# Volumes
+###############################################################################
+
+beszel_volumes_defaults:
+  - name: "{{ beszel_volume_data }}"
+    options: "{{ beszel_volume_data_options | default(omit) }}"
+
+beszel_volumes_combined: >-
+  {{ beszel_volumes_defaults
+  + beszel_volumes }}
+
+beszel_container_volumes_defaults:
+  - "{{ beszel_volume_data }}.volume:/beszel_data"
+
+###############################################################################
+# Container Labels
+###############################################################################
+
+beszel_container_labels_defaults: >
+  {{ beszel_traefik_enable
+  | ternary(lookup('jaredhocutt.homelab.traefik_labels', beszel_name, beszel_traefik_host, '8090',
+      network=beszel_traefik_network,
+      auth=beszel_traefik_auth, noauth_paths=beszel_traefik_noauth_paths), {}) }}
+
+###############################################################################
+# Quadlet Options
+###############################################################################
+
+beszel_container_quadlet_options_defaults: []

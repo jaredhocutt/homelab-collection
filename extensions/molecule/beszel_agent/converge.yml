@@ -1,0 +1,13 @@
+---
+- name: Converge
+  hosts: all
+  gather_facts: false
+  vars:
+    beszel_agent_hub_url: http://test-hub.example:8090
+    # A throwaway key: the agent won't start without a parsable one
+    beszel_agent_key: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEpTXMnr0NfIn+XO6vgYVszlmp2OlqI5V1E9VFdN1Pxb molecule
+    beszel_agent_token: molecule-token
+  tasks:
+    - name: Include beszel_agent role
+      ansible.builtin.include_role:
+        name: jaredhocutt.homelab.beszel_agent

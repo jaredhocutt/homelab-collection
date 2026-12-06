@@ -1,0 +1,10 @@
+---
+# handlers file for jaredhocutt.homelab.beszel_agent
+
+- name: Restart {{ beszel_agent_name }}
+  ansible.builtin.systemd:
+    name: "{{ beszel_agent_name }}.service"
+    state: restarted
+    enabled: true
+    daemon_reload: true
+  become: true

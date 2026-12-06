@@ -1,0 +1,59 @@
+---
+# tasks file for jaredhocutt.homelab.beszel_agent
+
+- name: Pull container images
+  containers.podman.podman_image:
+    name: "{{ item.image }}:{{ item.image_tag }}"
+    state: present
+  become: true
+  loop:
+    - image: "{{ beszel_agent_image }}"
+      image_tag: "{{ beszel_agent_image_tag }}"
+
+- name: Create volumes
+  containers.podman.podman_volume:
+    name: "{{ item.name }}"
+    quadlet_options: "{{ item.options | default(omit) }}"
+    quadlet_file_mode: "0600"
+    state: quadlet
+  become: true
+  loop: "{{ beszel_agent_volumes_combined }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Create secrets
+  containers.podman.podman_secret:
+    name: "{{ item.key }}"
+    data: "{{ item.value }}"
+    state: present
+  notify: Restart {{ beszel_agent_name }}
+  become: true
+  no_log: true
+  loop: "{{ beszel_agent_secrets_combined | dict2items }}"
+
+- name: Create beszel-agent container
+  containers.podman.podman_container:
+    name: "{{ beszel_agent_name }}"
+    image: "{{ beszel_agent_image }}:{{ beszel_agent_image_tag }}"
+    # Host networking, so the agent sees the host's network interfaces
+    network: host
+    env: "{{ lookup('jaredhocutt.homelab.container_config', 'env') }}"
+    secrets: "{{ lookup('jaredhocutt.homelab.container_config', 'secrets') }}"
+    volumes: "{{ lookup('jaredhocutt.homelab.container_config', 'volumes') }}"
+    labels: "{{ lookup('jaredhocutt.homelab.container_config', 'labels') }}"
+    quadlet_options: "{{ lookup('jaredhocutt.homelab.container_config', 'quadlet_options') }}"
+    # The health command adds some CPU, so upstream checks every 120s. The
+    # image is scratch, with no shell for CMD-SHELL.
+    healthcheck_interval: 120s
+    healthcheck_retries: 3
+    healthcheck_start_period: 10s
+    healthcheck_timeout: 5s
+    healthcheck: CMD /agent health
+    healthcheck_failure_action: kill
+    quadlet_file_mode: "0600"
+    state: quadlet
+  notify: Restart {{ beszel_agent_name }}
+  become: true
+
+- name: Flush handlers
+  ansible.builtin.meta: flush_handlers

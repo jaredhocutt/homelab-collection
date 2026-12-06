@@ -1,0 +1,28 @@
+---
+# defaults file for jaredhocutt.homelab.beszel
+
+beszel_name: beszel
+
+beszel_image: docker.io/henrygd/beszel
+beszel_image_tag: latest
+
+beszel_volume_data: "{{ beszel_name }}-data"
+
+beszel_traefik_enable: true
+beszel_traefik_host: "{{ beszel_name }}.{{ common_traefik_domain }}"
+beszel_traefik_network: "{{ beszel_name }}-proxy"
+beszel_traefik_auth: false
+beszel_traefik_noauth_paths: []
+beszel_ports:
+  - 8090:8090
+
+beszel_secrets: {}
+beszel_volumes: []
+
+beszel_container_env: {}
+beszel_container_secrets: []
+beszel_container_volumes: []
+beszel_container_labels: {}
+beszel_container_quadlet_options: []
+
+beszel_app_url: "{{ beszel_traefik_enable | ternary('https://' ~ beszel_traefik_host, 'http://localhost:8090') }}"
