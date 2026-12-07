@@ -21,13 +21,30 @@
   become: true
   loop: "{{ server_setup_users }}"
 
-- name: Add authorized keys for users
+# An empty list would make the exclusive task below remove every key
+- name: Check each user's authorized keys list isn't empty
+  ansible.builtin.assert:
+    that: item.authorized_keys | select | list | length > 0
+    fail_msg: "{{ item.username }} has an empty authorized_keys list"
+    quiet: true
+  loop: "{{ server_setup_users }}"
+  loop_control:
+    label: "{{ item.username }}"
+  when: item.authorized_keys is defined
+
+# The list is the whole file: a key dropped from it is removed. exclusive isn't
+# loop-aware, so all of a user's keys go in one call
+- name: Set authorized keys for users
   ansible.posix.authorized_key:
-    user: "{{ item.0.username }}"
-    key: "{{ item.1 }}"
+    user: "{{ item.username }}"
+    key: "{{ item.authorized_keys | join('\n') }}"
+    exclusive: true
     state: present
   become: true
-  loop: "{{ server_setup_users | subelements('authorized_keys', skip_missing=True) }}"
+  loop: "{{ server_setup_users }}"
+  loop_control:
+    label: "{{ item.username }}"
+  when: item.authorized_keys is defined
 
 - name: Add sudoers for users
   ansible.builtin.copy:

@@ -10,7 +10,74 @@
       - dnf5-plugin-automatic
       - fail2ban
       - fail2ban-server
+    key_a: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGj2rynWOlO+7P0VXZ8Dc67NOxN4FPwz1stJKKvXOQzj molecule-a
+    key_b: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOKL15kWHbfg6GjpHCLAJ2KQmdpsJcHlNJ57gGflRu8D molecule-b
+    key_c: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHGoc666zYT3ASoPnghJ5e2fTSu5z51QNFEixL2yxTOF molecule-c
+    authorized_keys_path: /home/molecule-user/.ssh/authorized_keys
   tasks:
+    - name: Read the test user's authorized keys
+      ansible.builtin.slurp:
+        src: "{{ authorized_keys_path }}"
+      register: keys_converged
+      become: true
+
+    - name: Assert the test user has exactly the listed keys
+      ansible.builtin.assert:
+        that: (keys_converged.content | b64decode).splitlines() == [key_a, key_b]
+        fail_msg: "{{ keys_converged.content | b64decode }}"
+
+    - name: Add a key by hand
+      ansible.builtin.lineinfile:
+        path: "{{ authorized_keys_path }}"
+        line: "{{ key_c }}"
+      become: true
+
+    - name: Rerun the users tasks with key a dropped from the list
+      ansible.builtin.include_role:
+        name: jaredhocutt.homelab.server_setup
+        tasks_from: users
+      vars:
+        server_setup_users:
+          - username: molecule-user
+            uid: 4242
+            gid: 4242
+            authorized_keys:
+              - "{{ key_b }}"
+
+    - name: Rerun the users tasks with an empty key list
+      block:
+        - name: Run the users tasks with an empty key list
+          ansible.builtin.include_role:
+            name: jaredhocutt.homelab.server_setup
+            tasks_from: users
+          vars:
+            server_setup_users:
+              - username: molecule-user
+                uid: 4242
+                gid: 4242
+                authorized_keys:
+                  - ""
+
+        - name: Fail because the empty list was accepted
+          ansible.builtin.fail:
+            msg: The users tasks accepted an empty authorized_keys list
+      rescue:
+        - name: Assert the empty list was refused by the check, not something else
+          ansible.builtin.assert:
+            that: ansible_failed_result | to_json is search('molecule-user has an empty authorized_keys list')
+            fail_msg: "{{ ansible_failed_result | to_json }}"
+
+    - name: Read the test user's authorized keys again
+      ansible.builtin.slurp:
+        src: "{{ authorized_keys_path }}"
+      register: keys_after
+      become: true
+
+    - name: Assert the dropped and hand-added keys are gone and the empty list removed nothing
+      ansible.builtin.assert:
+        that: (keys_after.content | b64decode).splitlines() == [key_b]
+        fail_msg: "{{ keys_after.content | b64decode }}"
+
     - name: Get the zone's permanent and runtime services and ports
       ansible.builtin.command: firewall-cmd {{ item }}
       register: firewalld_state
