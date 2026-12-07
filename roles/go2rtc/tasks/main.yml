@@ -60,6 +60,7 @@
     env: "{{ lookup('jaredhocutt.homelab.container_config', 'env') }}"
     secrets: "{{ lookup('jaredhocutt.homelab.container_config', 'secrets') }}"
     volumes: "{{ lookup('jaredhocutt.homelab.container_config', 'volumes') }}"
+    device: "{{ lookup('jaredhocutt.homelab.container_config', 'devices') }}"
     labels: "{{ lookup('jaredhocutt.homelab.container_config', 'labels') }}"
     quadlet_options: "{{ lookup('jaredhocutt.homelab.container_config', 'quadlet_options') }}"
     publish: "{{ go2rtc_traefik_enable | ternary(omit, go2rtc_ports) }}"

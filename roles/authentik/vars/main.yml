@@ -78,6 +78,14 @@ authentik_postgres_container_volumes_defaults:
   - "{{ authentik_postgres_volume_data }}.volume:/var/lib/postgresql/data"
 
 ###############################################################################
+# Devices
+###############################################################################
+
+authentik_server_container_devices_defaults: []
+authentik_worker_container_devices_defaults: []
+authentik_postgres_container_devices_defaults: []
+
+###############################################################################
 # Container Labels
 ###############################################################################
 

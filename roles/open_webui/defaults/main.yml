@@ -22,5 +22,6 @@ open_webui_volumes: []
 open_webui_container_env: {}
 open_webui_container_secrets: []
 open_webui_container_volumes: []
+open_webui_container_devices: []
 open_webui_container_labels: {}
 open_webui_container_quadlet_options: []

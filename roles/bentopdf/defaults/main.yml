@@ -20,5 +20,6 @@ bentopdf_volumes: []
 bentopdf_container_env: {}
 bentopdf_container_secrets: []
 bentopdf_container_volumes: []
+bentopdf_container_devices: []
 bentopdf_container_labels: {}
 bentopdf_container_quadlet_options: []

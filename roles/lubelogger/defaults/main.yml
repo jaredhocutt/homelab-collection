@@ -23,6 +23,7 @@ lubelogger_volumes: []
 lubelogger_container_env: {}
 lubelogger_container_secrets: []
 lubelogger_container_volumes: []
+lubelogger_container_devices: []
 lubelogger_container_labels: {}
 lubelogger_container_quadlet_options: []
 

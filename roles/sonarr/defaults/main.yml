@@ -22,5 +22,6 @@ sonarr_volumes: []
 sonarr_container_env: {}
 sonarr_container_secrets: []
 sonarr_container_volumes: []
+sonarr_container_devices: []
 sonarr_container_labels: {}
 sonarr_container_quadlet_options: []

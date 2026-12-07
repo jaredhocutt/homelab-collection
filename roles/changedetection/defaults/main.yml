@@ -24,11 +24,13 @@ changedetection_volumes: []
 changedetection_container_env: {}
 changedetection_container_secrets: []
 changedetection_container_volumes: []
+changedetection_container_devices: []
 changedetection_container_labels: {}
 changedetection_container_quadlet_options: []
 
 changedetection_browser_container_env: {}
 changedetection_browser_container_secrets: []
 changedetection_browser_container_volumes: []
+changedetection_browser_container_devices: []
 changedetection_browser_container_labels: {}
 changedetection_browser_container_quadlet_options: []

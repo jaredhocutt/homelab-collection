@@ -25,12 +25,14 @@ nocodb_volumes: []
 nocodb_container_env: {}
 nocodb_container_secrets: []
 nocodb_container_volumes: []
+nocodb_container_devices: []
 nocodb_container_labels: {}
 nocodb_container_quadlet_options: []
 
 nocodb_postgres_container_env: {}
 nocodb_postgres_container_secrets: []
 nocodb_postgres_container_volumes: []
+nocodb_postgres_container_devices: []
 nocodb_postgres_container_labels: {}
 nocodb_postgres_container_quadlet_options: []
 

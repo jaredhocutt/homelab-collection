@@ -23,8 +23,8 @@
     - name: Assert quadlet has the expected image, host network, cap and tun device
       ansible.builtin.assert:
         that:
-          - "'docker.io/fosrl/pangolin-cli' in (quadlet_contents.content | b64decode)"
+          - "'ghcr.io/fosrl/cli' in (quadlet_contents.content | b64decode)"
           - "'Network=host' in (quadlet_contents.content | b64decode)"
           - "'AddCapability=NET_ADMIN' in (quadlet_contents.content | b64decode)"
-          - "'/dev/net/tun' in (quadlet_contents.content | b64decode)"
+          - "'AddDevice=/dev/net/tun:/dev/net/tun' in (quadlet_contents.content | b64decode)"
           - "'test-endpoint.example' in (quadlet_contents.content | b64decode)"

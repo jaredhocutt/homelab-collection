@@ -22,5 +22,6 @@ wizarr_volumes: []
 wizarr_container_env: {}
 wizarr_container_secrets: []
 wizarr_container_volumes: []
+wizarr_container_devices: []
 wizarr_container_labels: {}
 wizarr_container_quadlet_options: []

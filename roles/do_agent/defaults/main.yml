@@ -12,5 +12,6 @@ do_agent_volumes: []
 do_agent_container_env: {}
 do_agent_container_secrets: []
 do_agent_container_volumes: []
+do_agent_container_devices: []
 do_agent_container_labels: {}
 do_agent_container_quadlet_options: []

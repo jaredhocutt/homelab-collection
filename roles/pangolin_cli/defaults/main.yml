@@ -12,5 +12,6 @@ pangolin_cli_volumes: []
 pangolin_cli_container_env: {}
 pangolin_cli_container_secrets: []
 pangolin_cli_container_volumes: []
+pangolin_cli_container_devices: []
 pangolin_cli_container_labels: {}
 pangolin_cli_container_quadlet_options: []

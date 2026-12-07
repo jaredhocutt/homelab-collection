@@ -14,5 +14,6 @@ cloudflared_volumes: []
 cloudflared_container_env: {}
 cloudflared_container_secrets: []
 cloudflared_container_volumes: []
+cloudflared_container_devices: []
 cloudflared_container_labels: {}
 cloudflared_container_quadlet_options: []

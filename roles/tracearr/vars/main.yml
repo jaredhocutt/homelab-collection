@@ -81,6 +81,14 @@ tracearr_redis_container_volumes_defaults:
   - "{{ tracearr_redis_volume_data }}.volume:/data"
 
 ###############################################################################
+# Devices
+###############################################################################
+
+tracearr_container_devices_defaults: []
+tracearr_timescaledb_container_devices_defaults: []
+tracearr_redis_container_devices_defaults: []
+
+###############################################################################
 # Container Labels
 ###############################################################################
 

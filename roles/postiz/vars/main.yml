@@ -134,6 +134,17 @@ postiz_temporal_elasticsearch_container_volumes_defaults:
   - "{{ postiz_temporal_elasticsearch_volume_data }}.volume:/usr/share/elasticsearch/data"
 
 ###############################################################################
+# Devices
+###############################################################################
+
+postiz_container_devices_defaults: []
+postiz_postgres_container_devices_defaults: []
+postiz_redis_container_devices_defaults: []
+postiz_temporal_container_devices_defaults: []
+postiz_temporal_postgres_container_devices_defaults: []
+postiz_temporal_elasticsearch_container_devices_defaults: []
+
+###############################################################################
 # Container Labels
 ###############################################################################
 

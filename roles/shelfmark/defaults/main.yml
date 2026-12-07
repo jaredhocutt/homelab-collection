@@ -23,5 +23,6 @@ shelfmark_volumes: []
 shelfmark_container_env: {}
 shelfmark_container_secrets: []
 shelfmark_container_volumes: []
+shelfmark_container_devices: []
 shelfmark_container_labels: {}
 shelfmark_container_quadlet_options: []

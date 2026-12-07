@@ -25,12 +25,14 @@ warracker_volumes: []
 warracker_container_env: {}
 warracker_container_secrets: []
 warracker_container_volumes: []
+warracker_container_devices: []
 warracker_container_labels: {}
 warracker_container_quadlet_options: []
 
 warracker_postgres_container_env: {}
 warracker_postgres_container_secrets: []
 warracker_postgres_container_volumes: []
+warracker_postgres_container_devices: []
 warracker_postgres_container_labels: {}
 warracker_postgres_container_quadlet_options: []
 

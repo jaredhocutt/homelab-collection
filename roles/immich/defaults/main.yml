@@ -32,6 +32,7 @@ immich_volumes: []
 immich_container_env: {}
 immich_container_secrets: []
 immich_container_volumes: []
+immich_container_devices: []
 immich_container_labels: {}
 immich_container_quadlet_options: []
 # UID:GID the server runs as, e.g. "2201:2201". Empty runs as the image's
@@ -41,17 +42,20 @@ immich_container_user: ""
 immich_machine_learning_container_env: {}
 immich_machine_learning_container_secrets: []
 immich_machine_learning_container_volumes: []
+immich_machine_learning_container_devices: []
 immich_machine_learning_container_labels: {}
 immich_machine_learning_container_quadlet_options: []
 
 immich_postgres_container_env: {}
 immich_postgres_container_secrets: []
 immich_postgres_container_volumes: []
+immich_postgres_container_devices: []
 immich_postgres_container_labels: {}
 immich_postgres_container_quadlet_options: []
 
 immich_redis_container_env: {}
 immich_redis_container_secrets: []
 immich_redis_container_volumes: []
+immich_redis_container_devices: []
 immich_redis_container_labels: {}
 immich_redis_container_quadlet_options: []

@@ -65,6 +65,13 @@ tandoor_postgres_container_volumes_defaults:
   - "{{ tandoor_postgres_volume_data }}.volume:/var/lib/postgresql/data"
 
 ###############################################################################
+# Devices
+###############################################################################
+
+tandoor_container_devices_defaults: []
+tandoor_postgres_container_devices_defaults: []
+
+###############################################################################
 # Container Labels
 ###############################################################################
 

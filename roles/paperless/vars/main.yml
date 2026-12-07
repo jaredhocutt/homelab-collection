@@ -108,6 +108,17 @@ paperless_ai_container_volumes_defaults:
   - "{{ paperless_ai_volume_data }}.volume:/app/data"
 
 ###############################################################################
+# Devices
+###############################################################################
+
+paperless_container_devices_defaults: []
+paperless_postgres_container_devices_defaults: []
+paperless_redis_container_devices_defaults: []
+paperless_gotenberg_container_devices_defaults: []
+paperless_tika_container_devices_defaults: []
+paperless_ai_container_devices_defaults: []
+
+###############################################################################
 # Container Labels
 ###############################################################################
 

@@ -63,6 +63,13 @@ homebox_postgres_container_volumes_defaults:
   - "{{ homebox_postgres_volume_data }}.volume:/var/lib/postgresql/data"
 
 ###############################################################################
+# Devices
+###############################################################################
+
+homebox_container_devices_defaults: []
+homebox_postgres_container_devices_defaults: []
+
+###############################################################################
 # Container Labels
 ###############################################################################
 

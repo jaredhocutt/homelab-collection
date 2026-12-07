@@ -41,6 +41,12 @@ calibre_web_automated_container_volumes_defaults:
   - "{{ calibre_web_automated_volume_library }}.volume:/calibre-library"
 
 ###############################################################################
+# Devices
+###############################################################################
+
+calibre_web_automated_container_devices_defaults: []
+
+###############################################################################
 # Container Labels
 ###############################################################################
 

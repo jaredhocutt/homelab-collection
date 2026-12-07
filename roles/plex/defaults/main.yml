@@ -20,12 +20,9 @@ plex_volumes: []
 plex_container_env: {}
 plex_container_secrets: []
 plex_container_volumes: []
+plex_container_devices: []
 plex_container_labels: {}
 plex_container_quadlet_options: []
 
 # Transcoder temp files stay in memory; tmpfs only uses what's written to it
 plex_transcode_tmpfs_size: 16g
-
-plex_hardware_transcoding: false
-plex_hardware_transcoding_devices:
-  - /dev/dri:/dev/dri

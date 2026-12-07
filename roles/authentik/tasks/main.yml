@@ -63,6 +63,7 @@
     env: "{{ lookup('jaredhocutt.homelab.container_config', 'env', container='postgres') }}"
     secrets: "{{ lookup('jaredhocutt.homelab.container_config', 'secrets', container='postgres') }}"
     volumes: "{{ lookup('jaredhocutt.homelab.container_config', 'volumes', container='postgres') }}"
+    device: "{{ lookup('jaredhocutt.homelab.container_config', 'devices', container='postgres') }}"
     labels: "{{ lookup('jaredhocutt.homelab.container_config', 'labels', container='postgres') }}"
     quadlet_options: "{{ lookup('jaredhocutt.homelab.container_config', 'quadlet_options', container='postgres') }}"
     healthcheck_interval: 30s
@@ -87,6 +88,7 @@
     env: "{{ lookup('jaredhocutt.homelab.container_config', 'env', container='server') }}"
     secrets: "{{ lookup('jaredhocutt.homelab.container_config', 'secrets', container='server') }}"
     volumes: "{{ lookup('jaredhocutt.homelab.container_config', 'volumes', container='server') }}"
+    device: "{{ lookup('jaredhocutt.homelab.container_config', 'devices', container='server') }}"
     labels: "{{ lookup('jaredhocutt.homelab.container_config', 'labels', container='server') }}"
     quadlet_options: "{{ lookup('jaredhocutt.homelab.container_config', 'quadlet_options', container='server') }}"
     publish: "{{ authentik_traefik_enable | ternary(omit, authentik_ports) }}"
@@ -111,6 +113,7 @@
     env: "{{ lookup('jaredhocutt.homelab.container_config', 'env', container='worker') }}"
     secrets: "{{ lookup('jaredhocutt.homelab.container_config', 'secrets', container='worker') }}"
     volumes: "{{ lookup('jaredhocutt.homelab.container_config', 'volumes', container='worker') }}"
+    device: "{{ lookup('jaredhocutt.homelab.container_config', 'devices', container='worker') }}"
     labels: "{{ lookup('jaredhocutt.homelab.container_config', 'labels', container='worker') }}"
     quadlet_options: "{{ lookup('jaredhocutt.homelab.container_config', 'quadlet_options', container='worker') }}"
     command: worker

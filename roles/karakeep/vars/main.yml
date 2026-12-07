@@ -74,6 +74,14 @@ karakeep_meilisearch_container_volumes_defaults:
   - "{{ karakeep_meilisearch_volume_data }}.volume:/meili_data"
 
 ###############################################################################
+# Devices
+###############################################################################
+
+karakeep_container_devices_defaults: []
+karakeep_browserless_container_devices_defaults: []
+karakeep_meilisearch_container_devices_defaults: []
+
+###############################################################################
 # Container Labels
 ###############################################################################
 

@@ -22,5 +22,6 @@ tautulli_volumes: []
 tautulli_container_env: {}
 tautulli_container_secrets: []
 tautulli_container_volumes: []
+tautulli_container_devices: []
 tautulli_container_labels: {}
 tautulli_container_quadlet_options: []

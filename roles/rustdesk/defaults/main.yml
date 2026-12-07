@@ -35,11 +35,13 @@ rustdesk_volumes: []
 rustdesk_hbbs_container_env: {}
 rustdesk_hbbs_container_secrets: []
 rustdesk_hbbs_container_volumes: []
+rustdesk_hbbs_container_devices: []
 rustdesk_hbbs_container_labels: {}
 rustdesk_hbbs_container_quadlet_options: []
 
 rustdesk_hbbr_container_env: {}
 rustdesk_hbbr_container_secrets: []
 rustdesk_hbbr_container_volumes: []
+rustdesk_hbbr_container_devices: []
 rustdesk_hbbr_container_labels: {}
 rustdesk_hbbr_container_quadlet_options: []

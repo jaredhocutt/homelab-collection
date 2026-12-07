@@ -22,6 +22,7 @@ beszel_volumes: []
 beszel_container_env: {}
 beszel_container_secrets: []
 beszel_container_volumes: []
+beszel_container_devices: []
 beszel_container_labels: {}
 beszel_container_quadlet_options: []
 

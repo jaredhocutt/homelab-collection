@@ -33,6 +33,14 @@ pangolin_cli_volumes_combined: >-
 pangolin_cli_container_volumes_defaults: []
 
 ###############################################################################
+# Devices
+###############################################################################
+
+# The WireGuard tunnel interface
+pangolin_cli_container_devices_defaults:
+  - /dev/net/tun:/dev/net/tun
+
+###############################################################################
 # Container Labels
 ###############################################################################
 

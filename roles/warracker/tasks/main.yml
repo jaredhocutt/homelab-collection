@@ -62,6 +62,7 @@
     env: "{{ lookup('jaredhocutt.homelab.container_config', 'env', container='postgres') }}"
     secrets: "{{ lookup('jaredhocutt.homelab.container_config', 'secrets', container='postgres') }}"
     volumes: "{{ lookup('jaredhocutt.homelab.container_config', 'volumes', container='postgres') }}"
+    device: "{{ lookup('jaredhocutt.homelab.container_config', 'devices', container='postgres') }}"
     labels: "{{ lookup('jaredhocutt.homelab.container_config', 'labels', container='postgres') }}"
     quadlet_options: "{{ lookup('jaredhocutt.homelab.container_config', 'quadlet_options', container='postgres') }}"
     healthcheck_interval: 30s
@@ -86,6 +87,7 @@
     env: "{{ lookup('jaredhocutt.homelab.container_config', 'env') }}"
     secrets: "{{ lookup('jaredhocutt.homelab.container_config', 'secrets') }}"
     volumes: "{{ lookup('jaredhocutt.homelab.container_config', 'volumes') }}"
+    device: "{{ lookup('jaredhocutt.homelab.container_config', 'devices') }}"
     labels: "{{ lookup('jaredhocutt.homelab.container_config', 'labels') }}"
     quadlet_options: "{{ lookup('jaredhocutt.homelab.container_config', 'quadlet_options') }}"
     publish: "{{ warracker_traefik_enable | ternary(omit, warracker_ports) }}"

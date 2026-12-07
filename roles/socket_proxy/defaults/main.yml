@@ -12,6 +12,7 @@ socket_proxy_volumes: []
 socket_proxy_container_env: {}
 socket_proxy_container_secrets: []
 socket_proxy_container_volumes: []
+socket_proxy_container_devices: []
 socket_proxy_container_labels: {}
 socket_proxy_container_quadlet_options: []
 

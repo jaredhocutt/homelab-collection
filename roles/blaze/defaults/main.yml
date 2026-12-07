@@ -20,5 +20,6 @@ blaze_volumes: []
 blaze_container_env: {}
 blaze_container_secrets: []
 blaze_container_volumes: []
+blaze_container_devices: []
 blaze_container_labels: {}
 blaze_container_quadlet_options: []

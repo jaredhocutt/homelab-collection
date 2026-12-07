@@ -14,5 +14,6 @@ newt_volumes: []
 newt_container_env: {}
 newt_container_secrets: []
 newt_container_volumes: []
+newt_container_devices: []
 newt_container_labels: {}
 newt_container_quadlet_options: []

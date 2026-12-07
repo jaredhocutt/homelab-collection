@@ -67,6 +67,14 @@ pangolin_traefik_container_volumes_defaults:
   - "{{ pangolin_traefik_volume_logs }}.volume:/var/log/traefik"
 
 ###############################################################################
+# Devices
+###############################################################################
+
+pangolin_container_devices_defaults: []
+pangolin_gerbil_container_devices_defaults: []
+pangolin_traefik_container_devices_defaults: []
+
+###############################################################################
 # Container Labels
 ###############################################################################
 

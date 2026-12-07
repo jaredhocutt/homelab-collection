@@ -47,6 +47,13 @@ changedetection_container_volumes_defaults:
 changedetection_browser_container_volumes_defaults: []
 
 ###############################################################################
+# Devices
+###############################################################################
+
+changedetection_container_devices_defaults: []
+changedetection_browser_container_devices_defaults: []
+
+###############################################################################
 # Container Labels
 ###############################################################################
 

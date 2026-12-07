@@ -66,6 +66,13 @@ board_game_tracker_postgres_container_volumes_defaults:
   - "{{ board_game_tracker_postgres_volume_data }}.volume:/var/lib/postgresql/data"
 
 ###############################################################################
+# Devices
+###############################################################################
+
+board_game_tracker_container_devices_defaults: []
+board_game_tracker_postgres_container_devices_defaults: []
+
+###############################################################################
 # Container Labels
 ###############################################################################
 

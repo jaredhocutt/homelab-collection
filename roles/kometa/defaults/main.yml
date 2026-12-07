@@ -24,5 +24,6 @@ kometa_volumes: []
 kometa_container_env: {}
 kometa_container_secrets: []
 kometa_container_volumes: []
+kometa_container_devices: []
 kometa_container_labels: {}
 kometa_container_quadlet_options: []

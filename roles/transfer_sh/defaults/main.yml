@@ -26,5 +26,6 @@ transfer_sh_volumes: []
 transfer_sh_container_env: {}
 transfer_sh_container_secrets: []
 transfer_sh_container_volumes: []
+transfer_sh_container_devices: []
 transfer_sh_container_labels: {}
 transfer_sh_container_quadlet_options: []

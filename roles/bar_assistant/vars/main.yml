@@ -73,6 +73,15 @@ bar_assistant_meilisearch_container_volumes_defaults:
   - "{{ bar_assistant_meilisearch_volume_data }}.volume:/meili_data"
 
 ###############################################################################
+# Devices
+###############################################################################
+
+bar_assistant_container_devices_defaults: []
+bar_assistant_salt_rim_container_devices_defaults: []
+bar_assistant_redis_container_devices_defaults: []
+bar_assistant_meilisearch_container_devices_defaults: []
+
+###############################################################################
 # Container Labels
 ###############################################################################
 

@@ -79,6 +79,13 @@ snipe_it_mariadb_container_volumes_defaults:
   - "{{ snipe_it_mariadb_volume_data }}.volume:/var/lib/mysql"
 
 ###############################################################################
+# Devices
+###############################################################################
+
+snipe_it_container_devices_defaults: []
+snipe_it_mariadb_container_devices_defaults: []
+
+###############################################################################
 # Container Labels
 ###############################################################################
 

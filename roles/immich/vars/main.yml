@@ -80,6 +80,15 @@ immich_redis_container_volumes_defaults:
   - "{{ immich_redis_volume_data }}.volume:/data"
 
 ###############################################################################
+# Devices
+###############################################################################
+
+immich_container_devices_defaults: []
+immich_machine_learning_container_devices_defaults: []
+immich_postgres_container_devices_defaults: []
+immich_redis_container_devices_defaults: []
+
+###############################################################################
 # Container Labels
 ###############################################################################
 

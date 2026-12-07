@@ -24,12 +24,14 @@ profilarr_volumes: []
 profilarr_container_env: {}
 profilarr_container_secrets: []
 profilarr_container_volumes: []
+profilarr_container_devices: []
 profilarr_container_labels: {}
 profilarr_container_quadlet_options: []
 
 profilarr_parser_container_env: {}
 profilarr_parser_container_secrets: []
 profilarr_parser_container_volumes: []
+profilarr_parser_container_devices: []
 profilarr_parser_container_labels: {}
 profilarr_parser_container_quadlet_options: []
 

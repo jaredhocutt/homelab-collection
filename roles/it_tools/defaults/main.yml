@@ -20,5 +20,6 @@ it_tools_volumes: []
 it_tools_container_env: {}
 it_tools_container_secrets: []
 it_tools_container_volumes: []
+it_tools_container_devices: []
 it_tools_container_labels: {}
 it_tools_container_quadlet_options: []

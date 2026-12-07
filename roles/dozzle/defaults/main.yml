@@ -22,6 +22,7 @@ dozzle_volumes: []
 dozzle_container_env: {}
 dozzle_container_secrets: []
 dozzle_container_volumes: []
+dozzle_container_devices: []
 dozzle_container_labels: {}
 dozzle_container_quadlet_options: []
 

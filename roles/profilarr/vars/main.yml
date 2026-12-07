@@ -43,6 +43,13 @@ profilarr_container_volumes_defaults:
 profilarr_parser_container_volumes_defaults: []
 
 ###############################################################################
+# Devices
+###############################################################################
+
+profilarr_container_devices_defaults: []
+profilarr_parser_container_devices_defaults: []
+
+###############################################################################
 # Container Labels
 ###############################################################################
 

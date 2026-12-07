@@ -22,5 +22,6 @@ seerr_volumes: []
 seerr_container_env: {}
 seerr_container_secrets: []
 seerr_container_volumes: []
+seerr_container_devices: []
 seerr_container_labels: {}
 seerr_container_quadlet_options: []

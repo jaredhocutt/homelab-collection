@@ -51,5 +51,6 @@ traefik_volumes: []
 traefik_container_env: {}
 traefik_container_secrets: []
 traefik_container_volumes: []
+traefik_container_devices: []
 traefik_container_labels: {}
 traefik_container_quadlet_options: []

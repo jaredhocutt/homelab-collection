@@ -48,6 +48,7 @@
           - "'Group=2201' in (container_quadlet.content | b64decode)"
           - "'NoNewPrivileges=true' in (container_quadlet.content | b64decode)"
           - "'DropCapability=NET_RAW' in (container_quadlet.content | b64decode)"
+          - "'AddDevice=/dev/zero:/dev/molecule-gpu' in (container_quadlet.content | b64decode)"
           - "'Requires=immich-postgres.service' in (container_quadlet.content | b64decode)"
           - "'Requires=immich-redis.service' in (container_quadlet.content | b64decode)"
 
@@ -85,3 +86,10 @@
           - "'MACHINE_LEARNING_MODEL_REVISION=v2' in (machine_learning_quadlet.content | b64decode)"
           - "'PartOf=immich.service' in (machine_learning_quadlet.content | b64decode)"
           - "'WantedBy=immich.service' in (machine_learning_quadlet.content | b64decode)"
+          - "'AddDevice=/dev/zero:/dev/molecule-gpu' in (machine_learning_quadlet.content | b64decode)"
+
+    - name: Assert sidecars with no devices get no AddDevice
+      ansible.builtin.assert:
+        that:
+          - "'AddDevice' not in (postgres_quadlet.content | b64decode)"
+          - "'AddDevice' not in (redis_quadlet.content | b64decode)"

@@ -58,6 +58,13 @@ nocodb_postgres_container_volumes_defaults:
   - "{{ nocodb_postgres_volume_data }}.volume:/var/lib/postgresql/data"
 
 ###############################################################################
+# Devices
+###############################################################################
+
+nocodb_container_devices_defaults: []
+nocodb_postgres_container_devices_defaults: []
+
+###############################################################################
 # Container Labels
 ###############################################################################
 

@@ -25,11 +25,13 @@ homebox_volumes: []
 homebox_container_env: {}
 homebox_container_secrets: []
 homebox_container_volumes: []
+homebox_container_devices: []
 homebox_container_labels: {}
 homebox_container_quadlet_options: []
 
 homebox_postgres_container_env: {}
 homebox_postgres_container_secrets: []
 homebox_postgres_container_volumes: []
+homebox_postgres_container_devices: []
 homebox_postgres_container_labels: {}
 homebox_postgres_container_quadlet_options: []

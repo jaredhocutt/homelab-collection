@@ -97,6 +97,16 @@ n8n_redis_container_volumes_defaults:
 n8n_runners_container_volumes_defaults: []
 
 ###############################################################################
+# Devices
+###############################################################################
+
+n8n_container_devices_defaults: []
+n8n_worker_container_devices_defaults: []
+n8n_postgres_container_devices_defaults: []
+n8n_redis_container_devices_defaults: []
+n8n_runners_container_devices_defaults: []
+
+###############################################################################
 # Container Labels
 ###############################################################################
 

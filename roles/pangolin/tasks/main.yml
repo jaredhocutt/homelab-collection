@@ -113,6 +113,7 @@
     env: "{{ lookup('jaredhocutt.homelab.container_config', 'env') }}"
     secrets: "{{ lookup('jaredhocutt.homelab.container_config', 'secrets') }}"
     volumes: "{{ lookup('jaredhocutt.homelab.container_config', 'volumes') }}"
+    device: "{{ lookup('jaredhocutt.homelab.container_config', 'devices') }}"
     labels: "{{ lookup('jaredhocutt.homelab.container_config', 'labels') }}"
     quadlet_options: "{{ lookup('jaredhocutt.homelab.container_config', 'quadlet_options') }}"
     memory: "{{ pangolin_memory }}"
@@ -136,6 +137,7 @@
     env: "{{ lookup('jaredhocutt.homelab.container_config', 'env', container='gerbil') }}"
     secrets: "{{ lookup('jaredhocutt.homelab.container_config', 'secrets', container='gerbil') }}"
     volumes: "{{ lookup('jaredhocutt.homelab.container_config', 'volumes', container='gerbil') }}"
+    device: "{{ lookup('jaredhocutt.homelab.container_config', 'devices', container='gerbil') }}"
     labels: "{{ lookup('jaredhocutt.homelab.container_config', 'labels', container='gerbil') }}"
     quadlet_options: "{{ lookup('jaredhocutt.homelab.container_config', 'quadlet_options', container='gerbil') }}"
     cap_add:
@@ -159,6 +161,7 @@
     env: "{{ lookup('jaredhocutt.homelab.container_config', 'env', container='traefik') }}"
     secrets: "{{ lookup('jaredhocutt.homelab.container_config', 'secrets', container='traefik') }}"
     volumes: "{{ lookup('jaredhocutt.homelab.container_config', 'volumes', container='traefik') }}"
+    device: "{{ lookup('jaredhocutt.homelab.container_config', 'devices', container='traefik') }}"
     labels: "{{ lookup('jaredhocutt.homelab.container_config', 'labels', container='traefik') }}"
     quadlet_options: "{{ lookup('jaredhocutt.homelab.container_config', 'quadlet_options', container='traefik') }}"
     command:

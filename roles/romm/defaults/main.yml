@@ -29,11 +29,13 @@ romm_volumes: []
 romm_container_env: {}
 romm_container_secrets: []
 romm_container_volumes: []
+romm_container_devices: []
 romm_container_labels: {}
 romm_container_quadlet_options: []
 
 romm_mariadb_container_env: {}
 romm_mariadb_container_secrets: []
 romm_mariadb_container_volumes: []
+romm_mariadb_container_devices: []
 romm_mariadb_container_labels: {}
 romm_mariadb_container_quadlet_options: []

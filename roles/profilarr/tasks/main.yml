@@ -62,6 +62,7 @@
     env: "{{ lookup('jaredhocutt.homelab.container_config', 'env', container='parser') }}"
     secrets: "{{ lookup('jaredhocutt.homelab.container_config', 'secrets', container='parser') }}"
     volumes: "{{ lookup('jaredhocutt.homelab.container_config', 'volumes', container='parser') }}"
+    device: "{{ lookup('jaredhocutt.homelab.container_config', 'devices', container='parser') }}"
     labels: "{{ lookup('jaredhocutt.homelab.container_config', 'labels', container='parser') }}"
     quadlet_options: "{{ lookup('jaredhocutt.homelab.container_config', 'quadlet_options', container='parser') }}"
     healthcheck_interval: 30s
@@ -85,6 +86,7 @@
     env: "{{ lookup('jaredhocutt.homelab.container_config', 'env') }}"
     secrets: "{{ lookup('jaredhocutt.homelab.container_config', 'secrets') }}"
     volumes: "{{ lookup('jaredhocutt.homelab.container_config', 'volumes') }}"
+    device: "{{ lookup('jaredhocutt.homelab.container_config', 'devices') }}"
     labels: "{{ lookup('jaredhocutt.homelab.container_config', 'labels') }}"
     quadlet_options: "{{ lookup('jaredhocutt.homelab.container_config', 'quadlet_options') }}"
     publish: "{{ profilarr_traefik_enable | ternary(omit, profilarr_ports) }}"

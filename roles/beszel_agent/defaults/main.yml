@@ -14,6 +14,7 @@ beszel_agent_volumes: []
 beszel_agent_container_env: {}
 beszel_agent_container_secrets: []
 beszel_agent_container_volumes: []
+beszel_agent_container_devices: []
 beszel_agent_container_labels: {}
 beszel_agent_container_quadlet_options: []
 

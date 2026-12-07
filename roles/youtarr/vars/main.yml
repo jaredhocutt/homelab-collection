@@ -70,6 +70,13 @@ youtarr_mariadb_container_volumes_defaults:
   - "{{ youtarr_mariadb_volume_data }}.volume:/var/lib/mysql"
 
 ###############################################################################
+# Devices
+###############################################################################
+
+youtarr_container_devices_defaults: []
+youtarr_mariadb_container_devices_defaults: []
+
+###############################################################################
 # Container Labels
 ###############################################################################
 

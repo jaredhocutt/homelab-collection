@@ -22,5 +22,6 @@ prowlarr_volumes: []
 prowlarr_container_env: {}
 prowlarr_container_secrets: []
 prowlarr_container_volumes: []
+prowlarr_container_devices: []
 prowlarr_container_labels: {}
 prowlarr_container_quadlet_options: []

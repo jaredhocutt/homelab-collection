@@ -62,6 +62,7 @@
     env: "{{ lookup('jaredhocutt.homelab.container_config', 'env', container='mariadb') }}"
     secrets: "{{ lookup('jaredhocutt.homelab.container_config', 'secrets', container='mariadb') }}"
     volumes: "{{ lookup('jaredhocutt.homelab.container_config', 'volumes', container='mariadb') }}"
+    device: "{{ lookup('jaredhocutt.homelab.container_config', 'devices', container='mariadb') }}"
     labels: "{{ lookup('jaredhocutt.homelab.container_config', 'labels', container='mariadb') }}"
     quadlet_options: "{{ lookup('jaredhocutt.homelab.container_config', 'quadlet_options', container='mariadb') }}"
     healthcheck_interval: 5s
@@ -85,6 +86,7 @@
     env: "{{ lookup('jaredhocutt.homelab.container_config', 'env') }}"
     secrets: "{{ lookup('jaredhocutt.homelab.container_config', 'secrets') }}"
     volumes: "{{ lookup('jaredhocutt.homelab.container_config', 'volumes') }}"
+    device: "{{ lookup('jaredhocutt.homelab.container_config', 'devices') }}"
     labels: "{{ lookup('jaredhocutt.homelab.container_config', 'labels') }}"
     quadlet_options: "{{ lookup('jaredhocutt.homelab.container_config', 'quadlet_options') }}"
     publish: "{{ snipe_it_traefik_enable | ternary(omit, snipe_it_ports) }}"

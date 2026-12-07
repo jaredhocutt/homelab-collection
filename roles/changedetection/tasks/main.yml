@@ -62,6 +62,7 @@
     env: "{{ lookup('jaredhocutt.homelab.container_config', 'env', container='browser') }}"
     secrets: "{{ lookup('jaredhocutt.homelab.container_config', 'secrets', container='browser') }}"
     volumes: "{{ lookup('jaredhocutt.homelab.container_config', 'volumes', container='browser') }}"
+    device: "{{ lookup('jaredhocutt.homelab.container_config', 'devices', container='browser') }}"
     labels: "{{ lookup('jaredhocutt.homelab.container_config', 'labels', container='browser') }}"
     quadlet_options: "{{ lookup('jaredhocutt.homelab.container_config', 'quadlet_options', container='browser') }}"
     cap_add:
@@ -81,6 +82,7 @@
     env: "{{ lookup('jaredhocutt.homelab.container_config', 'env') }}"
     secrets: "{{ lookup('jaredhocutt.homelab.container_config', 'secrets') }}"
     volumes: "{{ lookup('jaredhocutt.homelab.container_config', 'volumes') }}"
+    device: "{{ lookup('jaredhocutt.homelab.container_config', 'devices') }}"
     labels: "{{ lookup('jaredhocutt.homelab.container_config', 'labels') }}"
     quadlet_options: "{{ lookup('jaredhocutt.homelab.container_config', 'quadlet_options') }}"
     publish: "{{ changedetection_traefik_enable | ternary(omit, changedetection_ports) }}"
