@@ -49,9 +49,10 @@ timezone {{ kickstart_timezone }} --utc
 rootpw --lock
 
 {% for user in kickstart_users %}
-user --name="{{ user.username }}" --groups="{{ user.groups }}" --uid="{{ user.uid }}" --gid="{{ user.gid }}" {% if user.password is defined %}--password="{{ user.password }}" --iscrypted{% else %}--lock{% endif %} --gecos="{{ user.fullname }}"
+{% set _groups = (user.groups | default([])) + (user.linux_groups | default([])) %}
+user --name="{{ user.username }}" {% if _groups %}--groups="{{ _groups | join(',') }}" {% endif %}--uid="{{ user.uid }}" --gid="{{ user.gid }}" {% if user.password is defined %}--password="{{ user.password }}" --iscrypted{% else %}--lock{% endif %} --gecos="{{ user.fullname }}"
 {% if user.authorized_keys is defined %}
-{% for authorized_key in user.authorized_keys %}
+{% for authorized_key in user.authorized_keys | select %}
 sshkey --username="{{ user.username }}" "{{ authorized_key }}"
 {% endfor %}
 {% endif %}

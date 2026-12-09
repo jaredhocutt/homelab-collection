@@ -8,6 +8,9 @@ kickstart_network: []
 kickstart_storage_additional: []
 kickstart_storage_volume_groups: []
 
+# Logins to create, as entries: uid, gid, username, fullname and the optional
+# groups, linux_groups (groups that exist at install, such as wheel), password,
+# authorized_keys and sudoers
 kickstart_users: []
 
 kickstart_timezone: America/New_York
