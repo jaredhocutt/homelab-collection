@@ -6,11 +6,13 @@
     state: present
   become: true
 
+# Unmasks it too, so a firewall turned off by hand comes back
 - name: Enable and start firewalld
   ansible.builtin.systemd:
     name: firewalld.service
     state: started
     enabled: true
+    masked: false
   become: true
 
 # Ansible itself connects over SSH, so removing it would lock out every later run
