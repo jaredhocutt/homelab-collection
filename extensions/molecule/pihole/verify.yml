@@ -1,0 +1,117 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: false
+  vars:
+    quadlet_dir: /etc/containers/systemd
+    expected_quadlets:
+      - pihole-config.volume
+      - pihole-dnsmasq.volume
+      - pihole.container
+    # Same as converge.yml, so destroy sees the same secrets and volumes
+    pihole_webserver_api_password: molecule-password
+    pihole_volumes:
+      - name: pihole-dnsmasq
+    pihole_container_volumes:
+      - pihole-dnsmasq.volume:/etc/dnsmasq.d
+  tasks:
+    - name: Stat each expected quadlet file
+      ansible.builtin.stat:
+        path: "{{ quadlet_dir }}/{{ item }}"
+      register: quadlet_stats
+      loop: "{{ expected_quadlets }}"
+
+    - name: Assert each quadlet file exists with the expected mode
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+          - item.stat.size > 0
+          - item.stat.mode == "0600"
+        fail_msg: "Quadlet {{ item.item }} missing or has wrong mode/size"
+      loop: "{{ quadlet_stats.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Read pihole container quadlet contents
+      ansible.builtin.slurp:
+        src: "{{ quadlet_dir }}/pihole.container"
+      register: container_quadlet
+
+    - name: Assert pihole container quadlet has the expected image, network, volume, secret, and capability
+      ansible.builtin.assert:
+        that:
+          - "'docker.io/pihole/pihole' in (container_quadlet.content | b64decode)"
+          - "'Network=host' in (container_quadlet.content | b64decode)"
+          - "'pihole-config.volume:/etc/pihole' in (container_quadlet.content | b64decode)"
+          - "'Secret=pihole_webserver_api_password,type=env,target=FTLCONF_webserver_api_password' in (container_quadlet.content | b64decode)"
+          - "'pihole-dnsmasq.volume:/etc/dnsmasq.d' in (container_quadlet.content | b64decode)"
+          - "'AddCapability=SYS_NICE' in (container_quadlet.content | b64decode)"
+          - "'NET_ADMIN' not in (container_quadlet.content | b64decode)"
+          - "'FTLCONF_webserver_port=8888' in (container_quadlet.content | b64decode)"
+
+    - name: Stat the resolved drop-in
+      ansible.builtin.stat:
+        path: /etc/systemd/resolved.conf.d/homelab-pihole.conf
+      register: resolved_dropin
+
+    - name: Assert the role turned off the resolved stub listener
+      ansible.builtin.assert:
+        that: resolved_dropin.stat.exists
+
+    - name: Wait for Pi-hole to answer DNS
+      ansible.builtin.command: podman exec pihole dig +short +norecurse +retry=0 @127.0.0.1 pi.hole
+      register: pihole_dig
+      changed_when: false
+      become: true
+      until: pihole_dig.rc == 0
+      retries: 30
+      delay: 2
+
+    - name: Get the zone's permanent and runtime services
+      ansible.builtin.command: firewall-cmd {{ item }}
+      register: firewalld_services
+      changed_when: false
+      become: true
+      loop:
+        - --permanent --list-services
+        - --list-services
+
+    - name: Assert the zone allows homelab-pihole, permanently and at runtime
+      ansible.builtin.assert:
+        that: "'homelab-pihole' in item.stdout.split()"
+      loop: "{{ firewalld_services.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Destroy pihole
+      ansible.builtin.include_role:
+        name: jaredhocutt.homelab.pihole
+        tasks_from: destroy
+
+    - name: Stat each quadlet file after destroy
+      ansible.builtin.stat:
+        path: "{{ quadlet_dir }}/{{ item }}"
+      register: destroyed_stats
+      loop: "{{ expected_quadlets }}"
+
+    - name: Assert destroy removed every quadlet file
+      ansible.builtin.assert:
+        that:
+          - destroyed_stats.results | selectattr('stat.exists') | list | length == 0
+        fail_msg: "Left after destroy: {{ destroyed_stats.results | selectattr('stat.exists') | map(attribute='item') | list }}"
+
+    - name: Stat the homelab-pihole firewalld service
+      ansible.builtin.stat:
+        path: /etc/firewalld/services/homelab-pihole.xml
+      register: firewalld_service_file
+
+    - name: Stat the resolved drop-in after destroy
+      ansible.builtin.stat:
+        path: /etc/systemd/resolved.conf.d/homelab-pihole.conf
+      register: resolved_dropin_destroyed
+
+    - name: Assert destroy removed homelab-pihole and the resolved drop-in
+      ansible.builtin.assert:
+        that:
+          - not firewalld_service_file.stat.exists
+          - not resolved_dropin_destroyed.stat.exists

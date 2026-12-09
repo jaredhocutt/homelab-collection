@@ -1,0 +1,32 @@
+---
+# defaults file for jaredhocutt.homelab.pihole
+
+pihole_name: pihole
+
+pihole_image: docker.io/pihole/pihole
+pihole_image_tag: latest
+
+pihole_volume_config: "{{ pihole_name }}-config"
+
+# Host networking, so firewalld opens Pi-hole instead of Traefik routing to it.
+# The services cover upstream's published ports: DNS and the web UI.
+pihole_firewalld_enable: true
+pihole_firewalld_services:
+  - dns
+  - http
+  - https
+pihole_firewalld_ports: []
+
+# Pi-hole binds port 53 on every address, which systemd-resolved's stub
+# listener holds on 127.0.0.53 and 127.0.0.54
+pihole_disable_resolved_stub: true
+
+pihole_secrets: {}
+pihole_volumes: []
+
+pihole_container_env: {}
+pihole_container_secrets: []
+pihole_container_volumes: []
+pihole_container_devices: []
+pihole_container_labels: {}
+pihole_container_quadlet_options: []

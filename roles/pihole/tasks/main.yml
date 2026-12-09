@@ -1,0 +1,122 @@
+---
+# tasks file for jaredhocutt.homelab.pihole
+
+- name: Pull container images
+  containers.podman.podman_image:
+    name: "{{ item.image }}:{{ item.image_tag }}"
+    state: present
+  become: true
+  loop:
+    - image: "{{ pihole_image }}"
+      image_tag: "{{ pihole_image_tag }}"
+
+- name: Add firewalld service
+  ansible.builtin.include_role:
+    name: jaredhocutt.homelab.server_setup
+    tasks_from: firewalld_service
+  vars:
+    server_setup_firewalld_service_name: "{{ pihole_name }}"
+    server_setup_firewalld_service_includes: "{{ pihole_firewalld_services }}"
+    server_setup_firewalld_service_ports: "{{ pihole_firewalld_ports }}"
+  when: pihole_firewalld_enable
+
+- name: Disable the systemd-resolved stub listener
+  when: pihole_disable_resolved_stub
+  block:
+    - name: Check for systemd-resolved and resolv.conf
+      ansible.builtin.stat:
+        path: "{{ item }}"
+        follow: false
+      register: _pihole_resolved_stat
+      loop:
+        - /usr/lib/systemd/systemd-resolved
+        - /etc/resolv.conf
+
+    - name: Create resolved.conf.d
+      ansible.builtin.file:
+        path: /etc/systemd/resolved.conf.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      become: true
+      when: _pihole_resolved_stat.results[0].stat.exists
+
+    - name: Turn off the stub listener
+      ansible.builtin.copy:
+        dest: /etc/systemd/resolved.conf.d/homelab-pihole.conf
+        content: |
+          [Resolve]
+          DNSStubListener=no
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart systemd-resolved
+      become: true
+      when: _pihole_resolved_stat.results[0].stat.exists
+
+    # The stub's resolv.conf points at 127.0.0.53, which stops answering; this
+    # one lists resolved's upstream servers
+    - name: Point resolv.conf at resolved's upstream servers
+      ansible.builtin.file:
+        src: /run/systemd/resolve/resolv.conf
+        dest: /etc/resolv.conf
+        state: link
+        force: true
+      become: true
+      when:
+        - _pihole_resolved_stat.results[0].stat.exists
+        - _pihole_resolved_stat.results[1].stat.islnk | default(false)
+        - _pihole_resolved_stat.results[1].stat.lnk_target is search('stub-resolv.conf')
+
+- name: Create volumes
+  containers.podman.podman_volume:
+    name: "{{ item.name }}"
+    quadlet_options: "{{ item.options | default(omit) }}"
+    quadlet_file_mode: "0600"
+    state: quadlet
+  become: true
+  loop: "{{ pihole_volumes_combined }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Create secrets
+  containers.podman.podman_secret:
+    name: "{{ item.key }}"
+    data: "{{ item.value }}"
+    state: present
+  notify: Restart {{ pihole_name }}
+  become: true
+  no_log: true
+  loop: "{{ pihole_secrets_combined | dict2items }}"
+
+- name: Create pihole container
+  containers.podman.podman_container:
+    name: "{{ pihole_name }}"
+    image: "{{ pihole_image }}:{{ pihole_image_tag }}"
+    network: host
+    env: "{{ lookup('jaredhocutt.homelab.container_config', 'env') }}"
+    secrets: "{{ lookup('jaredhocutt.homelab.container_config', 'secrets') }}"
+    volumes: "{{ lookup('jaredhocutt.homelab.container_config', 'volumes') }}"
+    device: "{{ lookup('jaredhocutt.homelab.container_config', 'devices') }}"
+    labels: "{{ lookup('jaredhocutt.homelab.container_config', 'labels') }}"
+    quadlet_options: "{{ lookup('jaredhocutt.homelab.container_config', 'quadlet_options') }}"
+    # Upstream's compose also adds NET_ADMIN, needed only when Pi-hole serves
+    # DHCP, and SYS_TIME, which lets Pi-hole's NTP client set the host clock
+    # that chronyd owns
+    cap_add:
+      - SYS_NICE
+    healthcheck_interval: 30s
+    healthcheck_retries: 3
+    healthcheck_start_period: 30s
+    healthcheck_timeout: 10s
+    # The image's own HEALTHCHECK, with the default DNS port
+    healthcheck: CMD-SHELL dig +short +norecurse +retry=0 @127.0.0.1 pi.hole || exit 1
+    healthcheck_failure_action: kill
+    quadlet_file_mode: "0600"
+    state: quadlet
+  notify: Restart {{ pihole_name }}
+  become: true
+
+- name: Flush handlers
+  ansible.builtin.meta: flush_handlers

@@ -1,0 +1,34 @@
+---
+- name: Converge
+  hosts: all
+  gather_facts: false
+  vars:
+    pihole_webserver_api_password: molecule-password
+    # The infra inventory's web port, so the test covers the env and port
+    pihole_container_env:
+      FTLCONF_webserver_port: "8888"
+    pihole_firewalld_services:
+      - dns
+    pihole_firewalld_ports:
+      - 8888/tcp
+    pihole_volumes:
+      - name: pihole-dnsmasq
+    pihole_container_volumes:
+      - pihole-dnsmasq.volume:/etc/dnsmasq.d
+  tasks:
+    # So the role opens its firewalld service; verify.yml checks it
+    - name: Install firewalld
+      ansible.builtin.dnf:
+        name: firewalld
+        state: present
+      become: true
+
+    - name: Start firewalld
+      ansible.builtin.systemd:
+        name: firewalld.service
+        state: started
+      become: true
+
+    - name: Include pihole role
+      ansible.builtin.include_role:
+        name: jaredhocutt.homelab.pihole

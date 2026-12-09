@@ -1,0 +1,57 @@
+---
+# vars file for jaredhocutt.homelab.pihole
+
+###############################################################################
+# Environment
+###############################################################################
+
+pihole_container_env_defaults: {}
+
+###############################################################################
+# Secrets
+###############################################################################
+
+pihole_secrets_defaults:
+  pihole_webserver_api_password: "{{ pihole_webserver_api_password }}"
+
+pihole_secrets_combined: >-
+  {{ pihole_secrets_defaults
+  | combine(pihole_secrets, recursive=True) }}
+
+# Set in the environment, the password is read-only in the web UI, so the
+# inventory stays the source of truth
+pihole_container_secrets_defaults:
+  - pihole_webserver_api_password,type=env,target=FTLCONF_webserver_api_password
+
+###############################################################################
+# Volumes
+###############################################################################
+
+pihole_volumes_defaults:
+  - name: "{{ pihole_volume_config }}"
+    options: "{{ pihole_volume_config_options | default(omit) }}"
+
+pihole_volumes_combined: >-
+  {{ pihole_volumes_defaults
+  + pihole_volumes }}
+
+pihole_container_volumes_defaults:
+  - "{{ pihole_volume_config }}.volume:/etc/pihole"
+
+###############################################################################
+# Devices
+###############################################################################
+
+pihole_container_devices_defaults: []
+
+###############################################################################
+# Container Labels
+###############################################################################
+
+pihole_container_labels_defaults: {}
+
+###############################################################################
+# Quadlet Options
+###############################################################################
+
+pihole_container_quadlet_options_defaults: []

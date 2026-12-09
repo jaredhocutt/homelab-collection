@@ -1,0 +1,16 @@
+---
+# handlers file for jaredhocutt.homelab.pihole
+
+- name: Restart systemd-resolved
+  ansible.builtin.systemd:
+    name: systemd-resolved.service
+    state: restarted
+  become: true
+
+- name: Restart {{ pihole_name }}
+  ansible.builtin.systemd:
+    name: "{{ pihole_name }}.service"
+    state: restarted
+    enabled: true
+    daemon_reload: true
+  become: true
