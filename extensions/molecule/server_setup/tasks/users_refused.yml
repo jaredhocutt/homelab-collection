@@ -1,0 +1,20 @@
+---
+# Included by verify.yml once per set of broken entries: the users tasks must
+# stop at the check that matches
+- name: Rerun the users tasks with {{ refused.name }}
+  block:
+    - name: Run the users tasks with {{ refused.name }}
+      ansible.builtin.include_role:
+        name: jaredhocutt.homelab.server_setup
+        tasks_from: users
+      vars:
+        server_setup_users: "{{ refused.users }}"
+
+    - name: Fail because the map was accepted
+      ansible.builtin.fail:
+        msg: The users tasks accepted {{ refused.name }}
+  rescue:
+    - name: Assert the entries were refused by the check, not something else
+      ansible.builtin.assert:
+        that: ansible_failed_result | to_json is search(refused.error)
+        fail_msg: "{{ ansible_failed_result | to_json }}"

@@ -4,7 +4,17 @@
 server_setup_packages: []
 server_setup_enabled_services: []
 
+# Accounts to create, as a list of entries: uid, gid, username, fullname and
+# the optional linux_login, groups, linux_groups, password, authorized_keys and
+# sudoers. Each user gets a private group (its username, with its gid) and
+# exactly the additional groups in groups + linux_groups. With linux_login:
+# true it's a login (shell, home, and its password, SSH keys and sudoers); any
+# other only owns files (no password, home or login shell).
 server_setup_users: []
+# Groups to create, as a list of entries (gid, name): the shared groups the
+# users belong to. A group a user names must be here or already on the host
+# (such as wheel).
+server_setup_groups: []
 
 # Features: false removes what the role installed and configured
 server_setup_dnf_automatic: false

@@ -2,6 +2,8 @@
 - name: Converge
   hosts: all
   gather_facts: false
+  vars_files:
+    - vars/accounts.yml
   vars:
     # Enough for the web service without the full plugin set
     server_setup_cockpit_packages:
@@ -21,15 +23,6 @@
       http: true
     server_setup_firewalld_ports:
       9898/tcp: true
-    # The empty entry is what split('\n') leaves for a trailing newline
-    server_setup_users:
-      - username: molecule-user
-        uid: 4242
-        gid: 4242
-        authorized_keys:
-          - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGj2rynWOlO+7P0VXZ8Dc67NOxN4FPwz1stJKKvXOQzj molecule-a
-          - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOKL15kWHbfg6GjpHCLAJ2KQmdpsJcHlNJ57gGflRu8D molecule-b
-          - ""
   tasks:
     - name: Include server_setup role
       ansible.builtin.include_role:

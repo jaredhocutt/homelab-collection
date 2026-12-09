@@ -1,25 +1,87 @@
 ---
+# The host's accounts (server_setup_users) and the shared groups they belong to
+# (server_setup_groups), as entries. Users with linux_login are logins; the
+# rest only own files: apps run as them (PUID/PGID, User=/Group=), and NFS
+# shares see the same IDs, so names resolve on the host as on TrueNAS.
 
-- name: Create groups for users
+# Private and shared groups share the GID space
+- name: Check the users and groups have no duplicate IDs
+  ansible.builtin.assert:
+    that:
+      - _uids | unique | length == _uids | length
+      - _gids | unique | length == _gids | length
+    fail_msg: "Duplicate IDs. UIDs: {{ _uids | sort }}. GIDs: {{ _gids | sort }}"
+    quiet: true
+  vars:
+    _uids: "{{ server_setup_users | map(attribute='uid') | map('int') | list }}"
+    _gids: >-
+      {{ (server_setup_users | map(attribute='gid') | map('int') | list)
+      + (server_setup_groups | map(attribute='gid') | map('int') | list) }}
+
+- name: Read the host's groups
+  ansible.builtin.getent:
+    database: group
+
+# The user task would otherwise fail partway, after creating the users before it
+- name: Check every group the users name is passed or already on the host
+  ansible.builtin.assert:
+    that: _missing | length == 0
+    fail_msg: >-
+      {{ item.username }} names groups that are neither in server_setup_groups
+      nor on the host: {{ _missing }}
+    quiet: true
+  loop: "{{ server_setup_users }}"
+  loop_control:
+    label: "{{ item.username }}"
+  vars:
+    _missing: >-
+      {{ ((item.groups | default([])) + (item.linux_groups | default([])))
+      | reject('in', server_setup_groups | map(attribute='name') | list)
+      | reject('in', ansible_facts.getent_group)
+      | list }}
+
+- name: Create shared groups
+  ansible.builtin.group:
+    name: "{{ item.name }}"
+    gid: "{{ item.gid }}"
+    state: present
+  become: true
+  loop: "{{ server_setup_groups }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Create private groups
   ansible.builtin.group:
     name: "{{ item.username }}"
-    gid: "{{ item.gid | default(omit) }}"
+    gid: "{{ item.gid }}"
     state: present
   become: true
   loop: "{{ server_setup_users }}"
-  when: item.gid is defined
+  loop_control:
+    label: "{{ item.username }}"
 
+# The additional groups are exact: a group dropped from the entry loses the
+# member (the group itself stays). A login keeps its shell and home; a password
+# left out of the entry leaves the current one.
 - name: Create users
   ansible.builtin.user:
     name: "{{ item.username }}"
-    comment: "{{ item.fullname | default(omit) }}"
+    uid: "{{ item.uid }}"
     group: "{{ item.username }}"
-    groups: "{{ item.groups | default(omit) }}"
-    uid: "{{ item.uid | default(omit) }}"
-    password: "{{ item.password | default(omit) }}"
+    groups: "{{ (item.groups | default([])) + (item.linux_groups | default([])) }}"
+    append: false
+    comment: "{{ item.fullname }}"
+    password: "{{ item.password if _linux_login and item.password is defined else omit }}"
+    shell: "{{ omit if _linux_login else '/usr/sbin/nologin' }}"
+    home: "{{ omit if _linux_login else '/' }}"
+    create_home: "{{ _linux_login }}"
     state: present
   become: true
   loop: "{{ server_setup_users }}"
+  loop_control:
+    label: "{{ item.username }}"
+  vars:
+    _linux_login: "{{ item.linux_login | default(false) }}"
 
 # An empty list would make the exclusive task below remove every key
 - name: Check each user's authorized keys list isn't empty
@@ -30,7 +92,9 @@
   loop: "{{ server_setup_users }}"
   loop_control:
     label: "{{ item.username }}"
-  when: item.authorized_keys is defined
+  when:
+    - item.linux_login | default(false)
+    - item.authorized_keys is defined
 
 # The list is the whole file: a key dropped from it is removed. exclusive isn't
 # loop-aware, so all of a user's keys go in one call
@@ -44,7 +108,9 @@
   loop: "{{ server_setup_users }}"
   loop_control:
     label: "{{ item.username }}"
-  when: item.authorized_keys is defined
+  when:
+    - item.linux_login | default(false)
+    - item.authorized_keys is defined
 
 - name: Add sudoers for users
   ansible.builtin.copy:
@@ -55,4 +121,8 @@
     mode: "0440"
   become: true
   loop: "{{ server_setup_users }}"
-  when: item.sudoers is defined
+  loop_control:
+    label: "{{ item.username }}"
+  when:
+    - item.linux_login | default(false)
+    - item.sudoers is defined

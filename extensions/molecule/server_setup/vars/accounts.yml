@@ -1,0 +1,68 @@
+---
+# The accounts, for converge.yml and verify.yml, kept in maps as the inventory
+# keeps them and passed to the role as entries. verify.yml reruns the users
+# tasks with changed copies of the entries.
+
+key_a: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGj2rynWOlO+7P0VXZ8Dc67NOxN4FPwz1stJKKvXOQzj molecule-a
+key_b: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOKL15kWHbfg6GjpHCLAJ2KQmdpsJcHlNJ57gGflRu8D molecule-b
+key_c: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHGoc666zYT3ASoPnghJ5e2fTSu5z51QNFEixL2yxTOF molecule-c
+
+# molecule-unused, molecule-shared-unused and molecule-truenas-only (only a
+# TrueNAS membership) are never passed, so none of them may be created.
+# molecule-svc-plain's GID differs from its UID on purpose.
+molecule_users_map:
+  molecule-user:
+    uid: 4242
+    gid: 4242
+    username: molecule-user
+    fullname: Molecule User
+    linux_login: true
+    linux_groups: [wheel, molecule-shared-a]
+    truenas_groups: [molecule-truenas-only]
+    # The empty entry is what split('\n') leaves for a trailing newline
+    authorized_keys:
+      - "{{ key_a }}"
+      - "{{ key_b }}"
+      - ""
+    sudoers: |
+      molecule-user ALL=(ALL) NOPASSWD: ALL
+  molecule-svc:
+    uid: 4300
+    gid: 4300
+    username: molecule-svc
+    fullname: Molecule service account
+    groups: [molecule-shared-a, molecule-shared-b]
+  molecule-svc-plain:
+    uid: 4301
+    gid: 4310
+    username: molecule-svc-plain
+    fullname: Molecule plain service account
+  molecule-unused:
+    uid: 4302
+    gid: 4302
+    username: molecule-unused
+    fullname: Molecule unused
+    groups: [molecule-shared-unused]
+
+molecule_groups_map:
+  molecule-shared-a:
+    gid: 4390
+    name: molecule-shared-a
+  molecule-shared-b:
+    gid: 4391
+    name: molecule-shared-b
+  molecule-shared-unused:
+    gid: 4392
+    name: molecule-shared-unused
+  molecule-truenas-only:
+    gid: 4393
+    name: molecule-truenas-only
+
+server_setup_users:
+  - "{{ molecule_users_map['molecule-user'] }}"
+  - "{{ molecule_users_map['molecule-svc'] }}"
+  - "{{ molecule_users_map['molecule-svc-plain'] }}"
+# wheel, in molecule-user's linux_groups, is the image's own
+server_setup_groups:
+  - "{{ molecule_groups_map['molecule-shared-a'] }}"
+  - "{{ molecule_groups_map['molecule-shared-b'] }}"

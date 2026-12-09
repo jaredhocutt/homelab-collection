@@ -2,6 +2,8 @@
 - name: Verify
   hosts: all
   gather_facts: false
+  vars_files:
+    - vars/accounts.yml
   vars:
     removed_packages:
       - cockpit-bridge
@@ -10,11 +12,117 @@
       - dnf5-plugin-automatic
       - fail2ban
       - fail2ban-server
-    key_a: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGj2rynWOlO+7P0VXZ8Dc67NOxN4FPwz1stJKKvXOQzj molecule-a
-    key_b: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOKL15kWHbfg6GjpHCLAJ2KQmdpsJcHlNJ57gGflRu8D molecule-b
-    key_c: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHGoc666zYT3ASoPnghJ5e2fTSu5z51QNFEixL2yxTOF molecule-c
     authorized_keys_path: /home/molecule-user/.ssh/authorized_keys
   tasks:
+    - name: Look up the accounts and groups
+      ansible.builtin.getent:
+        database: "{{ item.database }}"
+        key: "{{ item.key }}"
+        fail_key: false
+      register: accounts_getent
+      loop:
+        - {database: passwd, key: molecule-user}
+        - {database: passwd, key: molecule-svc}
+        - {database: passwd, key: molecule-svc-plain}
+        - {database: passwd, key: molecule-unused}
+        - {database: group, key: molecule-user}
+        - {database: group, key: molecule-svc}
+        - {database: group, key: molecule-svc-plain}
+        - {database: group, key: molecule-shared-a}
+        - {database: group, key: molecule-shared-b}
+        - {database: group, key: wheel}
+        - {database: group, key: molecule-shared-unused}
+        - {database: group, key: molecule-truenas-only}
+      loop_control:
+        label: "{{ item.database }} {{ item.key }}"
+
+    # getent's passwd fields: password, uid, gid, gecos, home, shell; group's:
+    # password, gid, members
+    - name: Assert the listed accounts exist with their IDs and groups, and nothing else
+      ansible.builtin.assert:
+        that:
+          - _r[0].getent_passwd['molecule-user'][1:5] == ['4242', '4242', 'Molecule User', '/home/molecule-user']
+          - _r[0].getent_passwd['molecule-user'][5] != '/usr/sbin/nologin'
+          - _r[1].getent_passwd['molecule-svc'] == ['x', '4300', '4300', 'Molecule service account', '/', '/usr/sbin/nologin']
+          - _r[2].getent_passwd['molecule-svc-plain'][1:3] == ['4301', '4310']
+          - _r[3].getent_passwd['molecule-unused'] is none
+          - _r[4].getent_group['molecule-user'][1] == '4242'
+          - _r[5].getent_group['molecule-svc'][1] == '4300'
+          - _r[6].getent_group['molecule-svc-plain'][1] == '4310'
+          - _r[7].getent_group['molecule-shared-a'][1] == '4390'
+          - _r[7].getent_group['molecule-shared-a'][2].split(',') | sort == ['molecule-svc', 'molecule-user']
+          - _r[8].getent_group['molecule-shared-b'][1:] == ['4391', 'molecule-svc']
+          - _r[9].getent_group['wheel'][2].split(',') is contains('molecule-user')
+          - _r[10].getent_group['molecule-shared-unused'] is none
+          - _r[11].getent_group['molecule-truenas-only'] is none
+        fail_msg: "{{ accounts_getent.results | map(attribute='ansible_facts') | list | to_json }}"
+      vars:
+        _r: "{{ accounts_getent.results | map(attribute='ansible_facts') | list }}"
+
+    - name: Read the login's sudoers file
+      ansible.builtin.slurp:
+        src: /etc/sudoers.d/molecule-user
+      register: sudoers_converged
+      become: true
+
+    - name: Assert the sudoers file is the entry's
+      ansible.builtin.assert:
+        that: (sudoers_converged.content | b64decode) == molecule_users_map['molecule-user'].sudoers
+
+    - name: Rerun the users tasks with broken entries
+      ansible.builtin.include_tasks: tasks/users_refused.yml
+      loop:
+        - name: a UID that matches another user's
+          users:
+            - "{{ molecule_users_map['molecule-user'] }}"
+            - "{{ molecule_users_map['molecule-svc-plain'] | combine({'uid': 4242}) }}"
+          error: Duplicate IDs
+        - name: a GID that matches a shared group's
+          users:
+            - "{{ molecule_users_map['molecule-svc-plain'] | combine({'gid': 4390}) }}"
+          error: Duplicate IDs
+        - name: an empty key list
+          users:
+            - "{{ molecule_users_map['molecule-user'] | combine({'authorized_keys': ['']}) }}"
+          error: molecule-user has an empty authorized_keys list
+        # molecule-new comes first, so a refusal after any change would have
+        # created it; the check after this task makes sure it wasn't
+        - name: a group neither passed nor on the host
+          users:
+            - uid: 4500
+              gid: 4500
+              username: molecule-new
+              fullname: Molecule new
+              linux_groups: [wheel, molecule-shared-unused]
+            - "{{ molecule_users_map['molecule-user'] }}"
+          error: "molecule-new names groups that are neither in server_setup_groups nor on the host: \\['molecule-shared-unused'\\]"
+      loop_control:
+        loop_var: refused
+        label: "{{ refused.name }}"
+
+    - name: Look up the account and groups the refused runs would have created
+      ansible.builtin.getent:
+        database: "{{ item.database }}"
+        key: "{{ item.key }}"
+        fail_key: false
+      register: refused_getent
+      loop:
+        - {database: passwd, key: molecule-new}
+        - {database: group, key: molecule-new}
+        - {database: group, key: molecule-shared-unused}
+      loop_control:
+        label: "{{ item.database }} {{ item.key }}"
+
+    - name: Assert the missing group was refused before anything was created
+      ansible.builtin.assert:
+        that:
+          - _r[0].getent_passwd['molecule-new'] is none
+          - _r[1].getent_group['molecule-new'] is none
+          - _r[2].getent_group['molecule-shared-unused'] is none
+        fail_msg: "{{ _r | to_json }}"
+      vars:
+        _r: "{{ refused_getent.results | map(attribute='ansible_facts') | list }}"
+
     - name: Read the test user's authorized keys
       ansible.builtin.slurp:
         src: "{{ authorized_keys_path }}"
@@ -38,34 +146,7 @@
         tasks_from: users
       vars:
         server_setup_users:
-          - username: molecule-user
-            uid: 4242
-            gid: 4242
-            authorized_keys:
-              - "{{ key_b }}"
-
-    - name: Rerun the users tasks with an empty key list
-      block:
-        - name: Run the users tasks with an empty key list
-          ansible.builtin.include_role:
-            name: jaredhocutt.homelab.server_setup
-            tasks_from: users
-          vars:
-            server_setup_users:
-              - username: molecule-user
-                uid: 4242
-                gid: 4242
-                authorized_keys:
-                  - ""
-
-        - name: Fail because the empty list was accepted
-          ansible.builtin.fail:
-            msg: The users tasks accepted an empty authorized_keys list
-      rescue:
-        - name: Assert the empty list was refused by the check, not something else
-          ansible.builtin.assert:
-            that: ansible_failed_result | to_json is search('molecule-user has an empty authorized_keys list')
-            fail_msg: "{{ ansible_failed_result | to_json }}"
+          - "{{ molecule_users_map['molecule-user'] | combine({'authorized_keys': [key_b]}) }}"
 
     - name: Read the test user's authorized keys again
       ansible.builtin.slurp:
@@ -73,7 +154,7 @@
       register: keys_after
       become: true
 
-    - name: Assert the dropped and hand-added keys are gone and the empty list removed nothing
+    - name: Assert the dropped and hand-added keys are gone and the refused runs removed nothing
       ansible.builtin.assert:
         that: (keys_after.content | b64decode).splitlines() == [key_b]
         fail_msg: "{{ keys_after.content | b64decode }}"

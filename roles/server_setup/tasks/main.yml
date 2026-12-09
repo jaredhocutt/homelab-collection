@@ -12,7 +12,7 @@
   ansible.builtin.include_tasks: dnf_automatic_remove.yml
   when: not server_setup_dnf_automatic
 
-- name: Create and configure users
+- name: Create users
   ansible.builtin.include_tasks: users.yml
   when: server_setup_users | length > 0
 
