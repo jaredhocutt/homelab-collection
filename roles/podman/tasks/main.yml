@@ -134,6 +134,8 @@
   become: true
   register: _podman_image_prune_units
 
+# Check mode doesn't write the units, so on a host's first run systemd
+# wouldn't find the timer
 - name: Enable and start podman image prune timer
   ansible.builtin.systemd:
     name: podman-image-prune.timer
@@ -141,6 +143,7 @@
     enabled: true
     daemon_reload: "{{ _podman_image_prune_units.changed }}"
   become: true
+  when: not (ansible_check_mode and _podman_image_prune_units.changed)
 
 - name: Login to podman registries
   containers.podman.podman_login:
