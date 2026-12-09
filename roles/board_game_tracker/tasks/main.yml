@@ -41,6 +41,41 @@
   loop: "{{ board_game_tracker_volumes_combined }}"
   loop_control:
     label: "{{ item.name }}"
+  register: _board_game_tracker_created_volumes
+
+- name: Reload systemd daemon
+  ansible.builtin.systemd:
+    daemon_reload: true
+  become: true
+  when: _board_game_tracker_created_volumes.changed  # noqa: no-handler
+
+- name: Start app volume services to create them
+  ansible.builtin.systemd:
+    name: "{{ item }}-volume.service"
+    state: started
+  become: true
+  loop: "{{ board_game_tracker_app_volumes }}"
+
+- name: Get app volume info
+  containers.podman.podman_volume_info:
+    name: "{{ item }}"
+  become: true
+  register: _board_game_tracker_app_volume_info
+  loop: "{{ board_game_tracker_app_volumes }}"
+
+# Volumes made before 0.3.0 belong to root, and the app no longer runs as root
+# or changes their owner itself: it refuses to start unless it can write to them
+- name: Give app volumes to the container user
+  ansible.builtin.file:
+    path: "{{ item.volumes[0].Mountpoint }}"
+    state: directory
+    owner: "{{ board_game_tracker_uid }}"
+    group: "{{ board_game_tracker_gid }}"
+    recurse: true
+  become: true
+  loop: "{{ _board_game_tracker_app_volume_info.results }}"
+  loop_control:
+    label: "{{ item.item }}"
 
 - name: Create secrets
   containers.podman.podman_secret:
@@ -81,6 +116,14 @@
   containers.podman.podman_container:
     name: "{{ board_game_tracker_name }}"
     image: "{{ board_game_tracker_image }}:{{ board_game_tracker_image_tag }}"
+    # As upstream's compose file runs it; Podman's read-only mode still mounts
+    # a tmpfs on /tmp
+    user: "{{ board_game_tracker_uid }}:{{ board_game_tracker_gid }}"
+    read_only: true
+    cap_drop:
+      - all
+    security_opt:
+      - no-new-privileges
     network:
       - "{{ board_game_tracker_name }}.network"
       - "{{ board_game_tracker_traefik_enable | ternary(board_game_tracker_traefik_network ~ '.network', omit) }}"

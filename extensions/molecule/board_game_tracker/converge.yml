@@ -4,7 +4,9 @@
   gather_facts: false
   vars:
     board_game_tracker_traefik_enable: false
-    board_game_tracker_jwt_secret: test-jwt-secret
+    # 0.3.0 refuses secrets shorter than 32 characters
+    board_game_tracker_jwt_secret: test-jwt-secret-at-least-32-characters
+    board_game_tracker_data_protection_key: test-data-protection-key-at-least-32-characters
     board_game_tracker_postgres_password: test-postgres-password
   tasks:
     - name: Include board_game_tracker role

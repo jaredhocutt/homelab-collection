@@ -35,9 +35,57 @@
         src: "{{ quadlet_dir }}/board-game-tracker.container"
       register: container_quadlet
 
-    - name: Assert board_game_tracker container quadlet has the expected image, volume, and ports
+    - name: Assert board_game_tracker container quadlet has the expected image, volumes, ports and hardening
       ansible.builtin.assert:
         that:
           - "'docker.io/uping/boardgametracker' in (container_quadlet.content | b64decode)"
           - "'board-game-tracker-images.volume:/app/images' in (container_quadlet.content | b64decode)"
+          - "'board-game-tracker-manuals.volume:/app/manuals' in (container_quadlet.content | b64decode)"
           - "'5444:5444' in (container_quadlet.content | b64decode)"
+          - "'User=1654' in (container_quadlet.content | b64decode)"
+          - "'Group=1654' in (container_quadlet.content | b64decode)"
+          - "'ReadOnly=true' in (container_quadlet.content | b64decode)"
+          - "'DropCapability=all' in (container_quadlet.content | b64decode)"
+          - "'NoNewPrivileges=true' in (container_quadlet.content | b64decode)"
+          - "'DATA_PROTECTION_KEY' in (container_quadlet.content | b64decode)"
+          - "'TRUSTED_PROXIES=10.89.0.0/16' in (container_quadlet.content | b64decode)"
+          - "'PUBLIC_URL=https://' in (container_quadlet.content | b64decode)"
+
+    - name: Read postgres container quadlet contents
+      ansible.builtin.slurp:
+        src: "{{ quadlet_dir }}/board-game-tracker-postgres.container"
+      register: postgres_quadlet
+
+    - name: Assert postgres container quadlet uses the pgvector image
+      ansible.builtin.assert:
+        that:
+          - "'docker.io/pgvector/pgvector' in (postgres_quadlet.content | b64decode)"
+
+    - name: Get app volume info
+      containers.podman.podman_volume_info:
+        name: "{{ item }}"
+      register: app_volume_info
+      become: true
+      loop:
+        - board-game-tracker-images
+        - board-game-tracker-logs
+        - board-game-tracker-manuals
+
+    - name: Stat each app volume mountpoint
+      ansible.builtin.stat:
+        path: "{{ item.volumes[0].Mountpoint }}"
+      register: app_volume_stats
+      become: true
+      loop: "{{ app_volume_info.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Assert each app volume belongs to the container user
+      ansible.builtin.assert:
+        that:
+          - item.stat.uid == 1654
+          - item.stat.gid == 1654
+        fail_msg: "Volume {{ item.item.item }} is owned by {{ item.stat.uid }}:{{ item.stat.gid }}, not 1654:1654"
+      loop: "{{ app_volume_stats.results }}"
+      loop_control:
+        label: "{{ item.item.item }}"

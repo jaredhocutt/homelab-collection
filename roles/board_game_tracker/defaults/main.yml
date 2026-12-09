@@ -5,8 +5,14 @@ board_game_tracker_name: board-game-tracker
 
 board_game_tracker_image: docker.io/uping/boardgametracker
 board_game_tracker_image_tag: latest
-board_game_tracker_postgres_image: docker.io/library/postgres
-board_game_tracker_postgres_image_tag: "16"
+# pgvector's build of PostgreSQL 16, since 0.3.0 needs the vector extension
+board_game_tracker_postgres_image: docker.io/pgvector/pgvector
+board_game_tracker_postgres_image_tag: pg16
+
+# The image runs as this user (its built-in 1654 since 0.3.0); the role gives
+# the app's volumes to it
+board_game_tracker_uid: 1654
+board_game_tracker_gid: 1654
 
 board_game_tracker_volume_images: "{{ board_game_tracker_name }}-images"
 board_game_tracker_volume_logs: "{{ board_game_tracker_name }}-logs"
@@ -18,6 +24,9 @@ board_game_tracker_traefik_host: "{{ board_game_tracker_name }}.{{ common_traefi
 board_game_tracker_traefik_network: "{{ board_game_tracker_name }}-proxy"
 board_game_tracker_traefik_auth: false
 board_game_tracker_traefik_noauth_paths: []
+# Proxies whose X-Forwarded-* headers the app trusts. Traefik reaches it on the
+# proxy network, which Podman allocates from its default subnet pool.
+board_game_tracker_trusted_proxies: 10.89.0.0/16
 board_game_tracker_ports:
   - 5444:5444
 

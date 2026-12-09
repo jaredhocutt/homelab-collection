@@ -11,6 +11,8 @@ board_game_tracker_postgres_user: boardgametracker
 board_game_tracker_container_env_defaults:
   DB_HOST: "{{ board_game_tracker_name }}-postgres"
   DB_PORT: "5432"
+  PUBLIC_URL: https://{{ board_game_tracker_traefik_host }}
+  TRUSTED_PROXIES: "{{ board_game_tracker_trusted_proxies }}"
 
 board_game_tracker_postgres_container_env_defaults: {}
 
@@ -20,6 +22,7 @@ board_game_tracker_postgres_container_env_defaults: {}
 
 board_game_tracker_secrets_defaults:
   board_game_tracker_jwt_secret: "{{ board_game_tracker_jwt_secret }}"
+  board_game_tracker_data_protection_key: "{{ board_game_tracker_data_protection_key }}"
   board_game_tracker_postgres_db_name: "{{ board_game_tracker_postgres_db_name }}"
   board_game_tracker_postgres_user: "{{ board_game_tracker_postgres_user }}"
   board_game_tracker_postgres_password: "{{ board_game_tracker_postgres_password }}"
@@ -30,6 +33,7 @@ board_game_tracker_secrets_combined: >-
 
 board_game_tracker_container_secrets_defaults:
   - board_game_tracker_jwt_secret,type=env,target=JWT_SECRET
+  - board_game_tracker_data_protection_key,type=env,target=DATA_PROTECTION_KEY
   - board_game_tracker_postgres_db_name,type=env,target=DB_NAME
   - board_game_tracker_postgres_user,type=env,target=DB_USER
   - board_game_tracker_postgres_password,type=env,target=DB_PASSWORD
@@ -56,6 +60,12 @@ board_game_tracker_volumes_defaults:
 board_game_tracker_volumes_combined: >-
   {{ board_game_tracker_volumes_defaults
   + board_game_tracker_volumes }}
+
+# The volumes the app writes to, owned by board_game_tracker_uid
+board_game_tracker_app_volumes:
+  - "{{ board_game_tracker_volume_images }}"
+  - "{{ board_game_tracker_volume_logs }}"
+  - "{{ board_game_tracker_volume_manuals }}"
 
 board_game_tracker_container_volumes_defaults:
   - "{{ board_game_tracker_volume_images }}.volume:/app/images"
