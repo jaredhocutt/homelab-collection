@@ -4,6 +4,18 @@
   gather_facts: false
   vars:
     glance_traefik_enable: false
+    glance_config:
+      pages:
+        - $include: home.yml
+    glance_config_files:
+      home.yml:
+        - name: Home
+          columns:
+            - size: full
+              widgets:
+                - type: custom-api
+                  url: https://example.com
+                  template: !unsafe "{{ .JSON.String \"ip\" }}"
   tasks:
     - name: Include glance role
       ansible.builtin.include_role:

@@ -8,6 +8,23 @@ glance_image_tag: latest
 
 glance_volume_config: "{{ glance_name }}-config"
 
+# Glance's glance.yml, as data. The role writes it to /app/config/glance.yml
+# and owns that directory: any file in it that isn't glance.yml or in
+# glance_config_files is removed. Schema:
+# https://github.com/glanceapp/glance/blob/main/docs/configuration.md
+glance_config:
+  pages:
+    - name: Home
+      columns:
+        - size: full
+          widgets:
+            - type: clock
+
+# Other files in /app/config, keyed by path relative to it (for example
+# home.yml), pulled into glance_config with $include. A dict or list value is
+# written as YAML; a string value is written as is.
+glance_config_files: {}
+
 glance_traefik_enable: true
 glance_traefik_host: "{{ glance_name }}.{{ common_traefik_domain }}"
 glance_traefik_network: "{{ glance_name }}-proxy"

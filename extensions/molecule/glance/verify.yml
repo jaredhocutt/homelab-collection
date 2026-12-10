@@ -44,13 +44,26 @@
         name: glance-config
       register: config_volume_info
 
-    - name: Stat the downloaded default glance config
-      ansible.builtin.stat:
-        path: "{{ config_volume_info.volumes[0].Mountpoint }}/glance.yml"
-      register: glance_config
+    - name: Read the managed config files
+      ansible.builtin.slurp:
+        src: "{{ config_volume_info.volumes[0].Mountpoint }}/{{ item }}"
+      register: config_files
+      loop:
+        - glance.yml
+        - home.yml
 
-    - name: Assert the default glance config was downloaded
+    - name: Assert the config files carry the managed header and their content
       ansible.builtin.assert:
         that:
-          - glance_config.stat.exists
-          - glance_config.stat.size > 0
+          - "'Managed by Ansible' in (config_files.results[0].content | b64decode)"
+          - "'$include: home.yml' in (config_files.results[0].content | b64decode)"
+          - "'Managed by Ansible' in (config_files.results[1].content | b64decode)"
+          - "'.JSON.String' in (config_files.results[1].content | b64decode)"
+
+    - name: Wait for glance to answer with the managed config
+      ansible.builtin.uri:
+        url: http://localhost:8080/
+      register: glance_home
+      until: glance_home.status == 200
+      retries: 15
+      delay: 2

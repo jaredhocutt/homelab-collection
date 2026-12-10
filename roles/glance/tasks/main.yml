@@ -59,22 +59,50 @@
   become: true
   register: _glance_config_volume_info
 
-- name: Check if glance config file exists
-  ansible.builtin.stat:
-    path: "{{ _glance_config_volume_info.volumes[0].Mountpoint }}/glance.yml"
+- name: Create config file directories
+  ansible.builtin.file:
+    path: "{{ _glance_config_volume_info.volumes[0].Mountpoint }}/{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
   become: true
-  register: _glance_config_file
+  loop: "{{ glance_config_files.keys() | map('dirname') | select | unique | list }}"
 
-- name: Download default glance config
-  ansible.builtin.get_url:
-    url: https://raw.githubusercontent.com/glanceapp/glance/refs/heads/main/docs/glance.yml
-    dest: "{{ _glance_config_volume_info.volumes[0].Mountpoint }}/glance.yml"
+- name: Create config files
+  ansible.builtin.copy:
+    content: >-
+      {{ glance_config_header ~ (item.value if item.value is string
+      else item.value | to_nice_yaml(indent=2, sort_keys=False, width=1000)) }}
+    dest: "{{ _glance_config_volume_info.volumes[0].Mountpoint }}/{{ item.key }}"
     owner: root
     group: root
     mode: "0600"
-  become: true
-  when: not _glance_config_file.stat.exists
   notify: Restart {{ glance_name }}
+  become: true
+  loop: "{{ glance_config_files_combined | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+
+- name: Find config files
+  ansible.builtin.find:
+    paths: "{{ _glance_config_volume_info.volumes[0].Mountpoint }}"
+    file_type: file
+    recurse: true
+    hidden: true
+  become: true
+  register: _glance_config_found_files
+
+- name: Remove config files the role no longer manages
+  ansible.builtin.file:
+    path: "{{ _glance_config_volume_info.volumes[0].Mountpoint }}/{{ item }}"
+    state: absent
+  notify: Restart {{ glance_name }}
+  become: true
+  loop: >-
+    {{ _glance_config_found_files.files | map(attribute='path')
+    | map('relpath', _glance_config_volume_info.volumes[0].Mountpoint)
+    | reject('in', glance_config_files_combined) | list }}
 
 - name: Create secrets
   containers.podman.podman_secret:

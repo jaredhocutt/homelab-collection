@@ -2,6 +2,18 @@
 # vars file for jaredhocutt.homelab.glance
 
 ###############################################################################
+# Config Files
+###############################################################################
+
+glance_config_header: |
+  # Managed by Ansible (jaredhocutt.homelab.glance). Edits here are overwritten;
+  # change glance_config / glance_config_files in the inventory instead.
+
+glance_config_files_combined: >-
+  {{ {'glance.yml': glance_config}
+  | combine(glance_config_files) }}
+
+###############################################################################
 # Environment
 ###############################################################################
 
