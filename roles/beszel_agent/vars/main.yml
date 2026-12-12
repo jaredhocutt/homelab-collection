@@ -40,8 +40,11 @@ beszel_agent_volumes_combined: >-
   {{ beszel_agent_volumes_defaults
   + beszel_agent_volumes }}
 
+# The agent only falls back to os-release when Podman's /info isn't reachable
+# at startup, which a socket proxy never is, since it starts after the agent
 beszel_agent_container_volumes_defaults:
   - "{{ beszel_agent_volume_data }}.volume:/var/lib/beszel-agent"
+  - /usr/lib/os-release:/etc/os-release:ro
 
 ###############################################################################
 # Devices
@@ -59,4 +62,18 @@ beszel_agent_container_labels_defaults: {}
 # Quadlet Options
 ###############################################################################
 
-beszel_agent_container_quadlet_options_defaults: []
+beszel_agent_quadlet_options_perf_events:
+  - |
+    [Container]
+    AddCapability=CAP_PERFMON
+    SeccompProfile={{ beszel_agent_seccomp_profile }}
+    SecurityLabelType={{ beszel_agent_selinux_module }}.process
+beszel_agent_container_quadlet_options_defaults: "{{ beszel_agent_quadlet_options_perf_events if beszel_agent_perf_events else [] }}"
+
+###############################################################################
+# Perf Events
+###############################################################################
+
+beszel_agent_seccomp_profile: /etc/containers/{{ beszel_agent_name }}-seccomp.json
+beszel_agent_selinux_module: "{{ beszel_agent_name | replace('-', '_') }}"
+beszel_agent_selinux_policy: /etc/containers/{{ beszel_agent_selinux_module }}.cil

@@ -31,6 +31,72 @@
   no_log: true
   loop: "{{ beszel_agent_secrets_combined | dict2items }}"
 
+- name: Find the default seccomp profile
+  ansible.builtin.command:
+    argv:
+      - podman
+      - info
+      - --format
+      - json
+  register: beszel_agent_podman_info
+  changed_when: false
+  check_mode: false
+  become: true
+  when: beszel_agent_perf_events
+
+- name: Read the default seccomp profile
+  ansible.builtin.slurp:
+    src: "{{ (beszel_agent_podman_info.stdout | from_json).host.security.seccompProfilePath }}"
+  register: beszel_agent_seccomp_default_file
+  become: true
+  when: beszel_agent_perf_events
+
+- name: Create seccomp profile
+  ansible.builtin.template:
+    src: seccomp.json.j2
+    dest: "{{ beszel_agent_seccomp_profile }}"
+    owner: root
+    group: root
+    mode: "0644"
+  vars:
+    beszel_agent_seccomp_default: "{{ beszel_agent_seccomp_default_file.content | b64decode | from_json }}"
+  notify: Restart {{ beszel_agent_name }}
+  become: true
+  when: beszel_agent_perf_events
+
+# A container type built from the udica templates that container-selinux ships
+- name: Create SELinux policy
+  ansible.builtin.template:
+    src: selinux.cil.j2
+    dest: "{{ beszel_agent_selinux_policy }}"
+    owner: root
+    group: root
+    mode: "0644"
+  register: beszel_agent_selinux_policy_file
+  become: true
+  when: beszel_agent_perf_events
+
+- name: List SELinux modules
+  ansible.builtin.command: semodule --list-modules
+  register: beszel_agent_selinux_modules
+  changed_when: false
+  check_mode: false
+  become: true
+  when: beszel_agent_perf_events
+
+- name: Install SELinux policy
+  ansible.builtin.command: >-
+    semodule --install {{ beszel_agent_selinux_policy }}
+    /usr/share/udica/templates/base_container.cil
+    /usr/share/udica/templates/net_container.cil
+  changed_when: true
+  notify: Restart {{ beszel_agent_name }}
+  become: true
+  when:
+    - beszel_agent_perf_events
+    - beszel_agent_selinux_policy_file is changed
+      or beszel_agent_selinux_module not in beszel_agent_selinux_modules.stdout_lines
+
 - name: Create beszel-agent container
   containers.podman.podman_container:
     name: "{{ beszel_agent_name }}"

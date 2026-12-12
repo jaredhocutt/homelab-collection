@@ -1,0 +1,13 @@
+{# Podman's default profile, minus the rules that deny perf_event_open without CAP_SYS_ADMIN #}
+{%- set ns = namespace(syscalls=[]) -%}
+{%- for syscall in beszel_agent_seccomp_default.syscalls -%}
+{%-   if syscall.action == 'SCMP_ACT_ERRNO' and 'perf_event_open' in syscall.names -%}
+{%-     set names = syscall.names | reject('equalto', 'perf_event_open') | list -%}
+{%-     if names -%}
+{%-       set ns.syscalls = ns.syscalls + [syscall | combine({'names': names})] -%}
+{%-     endif -%}
+{%-   else -%}
+{%-     set ns.syscalls = ns.syscalls + [syscall] -%}
+{%-   endif -%}
+{%- endfor -%}
+{{ beszel_agent_seccomp_default | combine({'syscalls': ns.syscalls}) | to_nice_json }}

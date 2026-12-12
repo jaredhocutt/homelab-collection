@@ -1,0 +1,6 @@
+(block {{ beszel_agent_selinux_module }}
+    (blockinherit container)
+    (blockinherit net_container)
+    (allow process process (perf_event (open cpu kernel read write)))
+    (allow process node_t (icmp_socket (node_bind)))
+)

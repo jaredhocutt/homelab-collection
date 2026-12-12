@@ -33,6 +33,22 @@
   loop:
     - "{{ beszel_agent_name }}.container"
 
+- name: Remove SELinux policy
+  ansible.builtin.command: semodule --remove {{ beszel_agent_selinux_module }}
+  register: beszel_agent_selinux_remove
+  changed_when: beszel_agent_selinux_remove.rc == 0
+  failed_when: false
+  become: true
+
+- name: Cleanup perf events files
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  become: true
+  loop:
+    - "{{ beszel_agent_seccomp_profile }}"
+    - "{{ beszel_agent_selinux_policy }}"
+
 - name: Destroy volumes
   ansible.builtin.include_role:
     name: jaredhocutt.homelab.podman

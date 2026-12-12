@@ -23,3 +23,6 @@ beszel_agent_container_quadlet_options: []
 # (tcp://127.0.0.1:2375), or mount the host socket through
 # beszel_agent_container_volumes.
 beszel_agent_docker_host: unix:///var/run/docker.sock
+
+# Lets the agent open perf events, which intel_gpu_top needs on i915 GPUs
+beszel_agent_perf_events: false
