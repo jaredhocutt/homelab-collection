@@ -6,7 +6,7 @@ I built it for my own homelab, so its defaults fit that setup, but the roles tak
 
 ## What's in it
 
-**Apps.** One role per app: audiobookshelf, authentik, backrest, bar_assistant, bentopdf, beszel, beszel_agent, blaze, board_game_tracker, calibre_web_automated, changedetection, convertx, do_agent, dozzle, glance, go2rtc, healthchecks, homebox, immich, it_tools, karakeep, kometa, lubelogger, n8n, nocodb, open_webui, palworld, paperless, pihole, plex, postiz, profilarr, prowlarr, radarr, romm, rustdesk, sabnzbd, seerr, shelfmark, snipe_it, sonarr, tandoor, tautulli, tracearr, transfer_sh, uptime_kuma, warracker, wizarr and youtarr.
+**Roles.** Each app has its own role in [`roles/`](roles/). Alongside the apps are roles for ingress (Traefik, and tunnels through a [Pangolin](https://github.com/fosrl/pangolin) server or Cloudflare) and for the hosts themselves (server setup, Podman, unattended installs, a UPS client, and filtered access to the Podman API).
 
 Every app role follows the same pattern:
 
@@ -15,10 +15,6 @@ Every app role follows the same pattern:
 - The app gets its own network. Apps that Traefik routes also get an internal proxy network shared only with Traefik, so apps can't reach each other directly.
 - Traefik labels come from the `traefik_labels` lookup, with optional [Authentik](https://goauthentik.io/) forward-auth and paths that bypass it.
 - `tasks/destroy.yml` removes everything `tasks/main.yml` created.
-
-**Ingress and tunnels.** `traefik`, plus `pangolin`, `newt`, `pangolin_cli` and `cloudflared` for publishing apps through a [Pangolin](https://github.com/fosrl/pangolin) server or a Cloudflare tunnel.
-
-**Hosts.** `server_setup` (users and groups, sshd hardening, firewalld, dnf-automatic, fail2ban, Cockpit), `podman`, `kickstart` (renders an unattended install file), `ups_client` (NUT), `socket_proxy` (filtered access to the Podman API) and `common` (defaults shared by the other roles).
 
 **Lookup plugins.**
 
