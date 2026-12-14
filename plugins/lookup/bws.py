@@ -22,6 +22,9 @@ description:
     deletes when the run exits. The file is encrypted with a key derived from
     the access token and is readable only by the current user.
   - A secret changed in Bitwarden during a run is not seen until the next run.
+requirements:
+  - bitwarden-sdk (Python package)
+  - cryptography (Python package)
 options:
   _terms:
     description: Secret name (key) to lookup.

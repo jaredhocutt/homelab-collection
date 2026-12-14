@@ -27,7 +27,8 @@ Every app role follows the same pattern:
 - ansible-core 2.17 or later.
 - Fedora hosts. The roles install packages with dnf and run every app as a systemd unit.
 - The collections in `galaxy.yml`'s `dependencies` (`containers.podman`, `ansible.posix`, `community.crypto`). Installing this collection with `ansible-galaxy` installs them too.
-- For the `bws` lookup: the `bitwarden-sdk` and `cryptography` Python packages on the control node, and `BWS_ACCESS_TOKEN` and `BWS_ORGANIZATION_ID` in its environment.
+- The Python packages in [`requirements.txt`](requirements.txt), on the control node. `ansible-galaxy` doesn't install these, so install them with pip (`pip install -r requirements.txt` from the collection's directory) or add them to your project's own dependencies. Only the `bws` lookup uses them.
+- For the `bws` lookup: `BWS_ACCESS_TOKEN` and `BWS_ORGANIZATION_ID` in the control node's environment.
 
 ## Install
 
