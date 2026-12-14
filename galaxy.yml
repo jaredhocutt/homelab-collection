@@ -7,10 +7,20 @@ version: 0.0.1
 authors:
   - Jared Hocutt <jaredhocutt@gmail.com>
 
-description: Collection for jaredhocutt.homelab playbook project
+description: >-
+  Roles and plugins that run self-hosted apps on Fedora servers as Podman
+  Quadlet units behind Traefik
 license:
   - MIT
 tags:
   - infrastructure
   - linux
-repository: https://github.com/jaredhocutt/homelab
+  - podman
+  - containers
+  - selfhosted
+dependencies:
+  ansible.posix: ">=2.0.0,<3.0.0"
+  community.crypto: ">=3.0.0,<4.0.0"
+  containers.podman: ">=1.17.0,<2.0.0"
+repository: https://github.com/jaredhocutt/homelab-collection
+issues: https://github.com/jaredhocutt/homelab-collection/issues

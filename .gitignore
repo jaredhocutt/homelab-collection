@@ -1,0 +1,9 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# Ansible and Molecule
+.ansible/
+
+# macOS
+.DS_Store
