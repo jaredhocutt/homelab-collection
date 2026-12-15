@@ -10,19 +10,23 @@ authentik_postgres_user: authentik
 
 authentik_server_container_env_defaults:
   AUTHENTIK_POSTGRESQL__HOST: "{{ authentik_name }}-postgres"
+  AUTHENTIK_POSTGRESQL__NAME: "{{ authentik_postgres_db_name }}"
+  AUTHENTIK_POSTGRESQL__USER: "{{ authentik_postgres_user }}"
 
 authentik_worker_container_env_defaults:
   AUTHENTIK_POSTGRESQL__HOST: "{{ authentik_name }}-postgres"
+  AUTHENTIK_POSTGRESQL__NAME: "{{ authentik_postgres_db_name }}"
+  AUTHENTIK_POSTGRESQL__USER: "{{ authentik_postgres_user }}"
 
-authentik_postgres_container_env_defaults: {}
+authentik_postgres_container_env_defaults:
+  POSTGRES_DB: "{{ authentik_postgres_db_name }}"
+  POSTGRES_USER: "{{ authentik_postgres_user }}"
 
 ###############################################################################
 # Secrets
 ###############################################################################
 
 authentik_secrets_defaults:
-  authentik_postgres_db_name: "{{ authentik_postgres_db_name }}"
-  authentik_postgres_user: "{{ authentik_postgres_user }}"
   authentik_postgres_password: "{{ authentik_postgres_password }}"
   authentik_secret_key: "{{ authentik_secret_key }}"
 
@@ -31,20 +35,14 @@ authentik_secrets_combined: >-
   | combine(authentik_secrets, recursive=True) }}
 
 authentik_server_container_secrets_defaults:
-  - authentik_postgres_db_name,type=env,target=AUTHENTIK_POSTGRESQL__NAME
-  - authentik_postgres_user,type=env,target=AUTHENTIK_POSTGRESQL__USER
   - authentik_postgres_password,type=env,target=AUTHENTIK_POSTGRESQL__PASSWORD
   - authentik_secret_key,type=env,target=AUTHENTIK_SECRET_KEY
 
 authentik_worker_container_secrets_defaults:
-  - authentik_postgres_db_name,type=env,target=AUTHENTIK_POSTGRESQL__NAME
-  - authentik_postgres_user,type=env,target=AUTHENTIK_POSTGRESQL__USER
   - authentik_postgres_password,type=env,target=AUTHENTIK_POSTGRESQL__PASSWORD
   - authentik_secret_key,type=env,target=AUTHENTIK_SECRET_KEY
 
 authentik_postgres_container_secrets_defaults:
-  - authentik_postgres_db_name,type=env,target=POSTGRES_DB
-  - authentik_postgres_user,type=env,target=POSTGRES_USER
   - authentik_postgres_password,type=env,target=POSTGRES_PASSWORD
 
 ###############################################################################

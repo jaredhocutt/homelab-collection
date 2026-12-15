@@ -11,6 +11,8 @@ paperless_postgres_user: paperless
 paperless_container_env_defaults:
   PAPERLESS_DBENGINE: postgresql
   PAPERLESS_DBHOST: "{{ paperless_name }}-postgres"
+  PAPERLESS_DBNAME: "{{ paperless_postgres_db_name }}"
+  PAPERLESS_DBUSER: "{{ paperless_postgres_user }}"
   PAPERLESS_REDIS: redis://{{ paperless_name }}-redis:6379
   PAPERLESS_TIKA_ENABLED: 1
   PAPERLESS_TIKA_GOTENBERG_ENDPOINT: http://{{ paperless_name }}-gotenberg:3000
@@ -20,7 +22,9 @@ paperless_container_env_defaults:
   PAPERLESS_CONSUMER_POLLING: 30
   PAPERLESS_TASK_WORKERS: "{{ paperless_task_workers }}"
 
-paperless_postgres_container_env_defaults: {}
+paperless_postgres_container_env_defaults:
+  POSTGRES_DB: "{{ paperless_postgres_db_name }}"
+  POSTGRES_USER: "{{ paperless_postgres_user }}"
 
 paperless_redis_container_env_defaults: {}
 
@@ -35,8 +39,6 @@ paperless_ai_container_env_defaults: {}
 ###############################################################################
 
 paperless_secrets_defaults:
-  paperless_postgres_db_name: "{{ paperless_postgres_db_name }}"
-  paperless_postgres_user: "{{ paperless_postgres_user }}"
   paperless_postgres_password: "{{ paperless_postgres_password }}"
   paperless_secret_key: "{{ paperless_secret_key }}"
 
@@ -45,14 +47,10 @@ paperless_secrets_combined: >-
   | combine(paperless_secrets, recursive=True) }}
 
 paperless_container_secrets_defaults:
-  - paperless_postgres_db_name,type=env,target=PAPERLESS_DBNAME
-  - paperless_postgres_user,type=env,target=PAPERLESS_DBUSER
   - paperless_postgres_password,type=env,target=PAPERLESS_DBPASS
   - paperless_secret_key,type=env,target=PAPERLESS_SECRET_KEY
 
 paperless_postgres_container_secrets_defaults:
-  - paperless_postgres_db_name,type=env,target=POSTGRES_DB
-  - paperless_postgres_user,type=env,target=POSTGRES_USER
   - paperless_postgres_password,type=env,target=POSTGRES_PASSWORD
 
 paperless_redis_container_secrets_defaults: []

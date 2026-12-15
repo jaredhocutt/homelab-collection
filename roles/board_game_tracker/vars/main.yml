@@ -11,10 +11,14 @@ board_game_tracker_postgres_user: boardgametracker
 board_game_tracker_container_env_defaults:
   DB_HOST: "{{ board_game_tracker_name }}-postgres"
   DB_PORT: "5432"
+  DB_NAME: "{{ board_game_tracker_postgres_db_name }}"
+  DB_USER: "{{ board_game_tracker_postgres_user }}"
   PUBLIC_URL: https://{{ board_game_tracker_traefik_host }}
   TRUSTED_PROXIES: "{{ board_game_tracker_trusted_proxies }}"
 
-board_game_tracker_postgres_container_env_defaults: {}
+board_game_tracker_postgres_container_env_defaults:
+  POSTGRES_DB: "{{ board_game_tracker_postgres_db_name }}"
+  POSTGRES_USER: "{{ board_game_tracker_postgres_user }}"
 
 ###############################################################################
 # Secrets
@@ -23,8 +27,6 @@ board_game_tracker_postgres_container_env_defaults: {}
 board_game_tracker_secrets_defaults:
   board_game_tracker_jwt_secret: "{{ board_game_tracker_jwt_secret }}"
   board_game_tracker_data_protection_key: "{{ board_game_tracker_data_protection_key }}"
-  board_game_tracker_postgres_db_name: "{{ board_game_tracker_postgres_db_name }}"
-  board_game_tracker_postgres_user: "{{ board_game_tracker_postgres_user }}"
   board_game_tracker_postgres_password: "{{ board_game_tracker_postgres_password }}"
 
 board_game_tracker_secrets_combined: >-
@@ -34,13 +36,9 @@ board_game_tracker_secrets_combined: >-
 board_game_tracker_container_secrets_defaults:
   - board_game_tracker_jwt_secret,type=env,target=JWT_SECRET
   - board_game_tracker_data_protection_key,type=env,target=DATA_PROTECTION_KEY
-  - board_game_tracker_postgres_db_name,type=env,target=DB_NAME
-  - board_game_tracker_postgres_user,type=env,target=DB_USER
   - board_game_tracker_postgres_password,type=env,target=DB_PASSWORD
 
 board_game_tracker_postgres_container_secrets_defaults:
-  - board_game_tracker_postgres_db_name,type=env,target=POSTGRES_DB
-  - board_game_tracker_postgres_user,type=env,target=POSTGRES_USER
   - board_game_tracker_postgres_password,type=env,target=POSTGRES_PASSWORD
 
 ###############################################################################

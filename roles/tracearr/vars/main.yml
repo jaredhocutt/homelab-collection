@@ -17,7 +17,9 @@ tracearr_container_env_defaults:
   LOG_LEVEL: info
   TIMESCALEDB_AUTO_UPDATE: "true"
 
-tracearr_timescaledb_container_env_defaults: {}
+tracearr_timescaledb_container_env_defaults:
+  POSTGRES_DB: "{{ tracearr_timescaledb_db_name }}"
+  POSTGRES_USER: "{{ tracearr_timescaledb_user }}"
 
 tracearr_redis_container_env_defaults: {}
 
@@ -26,8 +28,6 @@ tracearr_redis_container_env_defaults: {}
 ###############################################################################
 
 tracearr_secrets_defaults:
-  tracearr_timescaledb_db_name: "{{ tracearr_timescaledb_db_name }}"
-  tracearr_timescaledb_user: "{{ tracearr_timescaledb_user }}"
   tracearr_timescaledb_password: "{{ tracearr_timescaledb_password }}"
   tracearr_database_url: >-
     postgres://{{ tracearr_timescaledb_user | urlencode | replace('/', '%2F')
@@ -46,8 +46,6 @@ tracearr_container_secrets_defaults:
   - tracearr_cookie_secret,type=env,target=COOKIE_SECRET
 
 tracearr_timescaledb_container_secrets_defaults:
-  - tracearr_timescaledb_db_name,type=env,target=POSTGRES_DB
-  - tracearr_timescaledb_user,type=env,target=POSTGRES_USER
   - tracearr_timescaledb_password,type=env,target=POSTGRES_PASSWORD
 
 tracearr_redis_container_secrets_defaults: []

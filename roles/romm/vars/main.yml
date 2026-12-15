@@ -10,8 +10,12 @@ romm_mariadb_user: romm
 
 romm_container_env_defaults:
   DB_HOST: "{{ romm_name }}-mariadb"
+  DB_NAME: "{{ romm_mariadb_db_name }}"
+  DB_USER: "{{ romm_mariadb_user }}"
 
-romm_mariadb_container_env_defaults: {}
+romm_mariadb_container_env_defaults:
+  MARIADB_DATABASE: "{{ romm_mariadb_db_name }}"
+  MARIADB_USER: "{{ romm_mariadb_user }}"
 
 ###############################################################################
 # Secrets
@@ -20,8 +24,6 @@ romm_mariadb_container_env_defaults: {}
 romm_secrets_defaults:
   romm_auth_secret_key: "{{ romm_auth_secret_key }}"
   romm_mariadb_root_password: "{{ romm_mariadb_root_password }}"
-  romm_mariadb_db_name: "{{ romm_mariadb_db_name }}"
-  romm_mariadb_user: "{{ romm_mariadb_user }}"
   romm_mariadb_password: "{{ romm_mariadb_password }}"
 
 romm_secrets_combined: >-
@@ -30,14 +32,10 @@ romm_secrets_combined: >-
 
 romm_container_secrets_defaults:
   - romm_auth_secret_key,type=env,target=ROMM_AUTH_SECRET_KEY
-  - romm_mariadb_db_name,type=env,target=DB_NAME
-  - romm_mariadb_user,type=env,target=DB_USER
   - romm_mariadb_password,type=env,target=DB_PASSWD
 
 romm_mariadb_container_secrets_defaults:
   - romm_mariadb_root_password,type=env,target=MARIADB_ROOT_PASSWORD
-  - romm_mariadb_db_name,type=env,target=MARIADB_DATABASE
-  - romm_mariadb_user,type=env,target=MARIADB_USER
   - romm_mariadb_password,type=env,target=MARIADB_PASSWORD
 
 ###############################################################################

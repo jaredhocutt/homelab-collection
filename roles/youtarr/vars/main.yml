@@ -11,9 +11,13 @@ youtarr_mariadb_user: youtarr
 youtarr_container_env_defaults:
   DB_HOST: "{{ youtarr_name }}-mariadb"
   DB_PORT: "3306"
+  DB_NAME: "{{ youtarr_mariadb_db_name }}"
+  DB_USER: "{{ youtarr_mariadb_user }}"
   YOUTUBE_OUTPUT_DIR: "{{ youtarr_media_path }}"
 
-youtarr_mariadb_container_env_defaults: {}
+youtarr_mariadb_container_env_defaults:
+  MARIADB_DATABASE: "{{ youtarr_mariadb_db_name }}"
+  MARIADB_USER: "{{ youtarr_mariadb_user }}"
 
 ###############################################################################
 # Secrets
@@ -21,8 +25,6 @@ youtarr_mariadb_container_env_defaults: {}
 
 youtarr_secrets_defaults:
   youtarr_mariadb_root_password: "{{ youtarr_mariadb_root_password }}"
-  youtarr_mariadb_db_name: "{{ youtarr_mariadb_db_name }}"
-  youtarr_mariadb_user: "{{ youtarr_mariadb_user }}"
   youtarr_mariadb_password: "{{ youtarr_mariadb_password }}"
 
 youtarr_secrets_combined: >-
@@ -30,14 +32,10 @@ youtarr_secrets_combined: >-
   | combine(youtarr_secrets, recursive=True) }}
 
 youtarr_container_secrets_defaults:
-  - youtarr_mariadb_db_name,type=env,target=DB_NAME
-  - youtarr_mariadb_user,type=env,target=DB_USER
   - youtarr_mariadb_password,type=env,target=DB_PASSWORD
 
 youtarr_mariadb_container_secrets_defaults:
   - youtarr_mariadb_root_password,type=env,target=MARIADB_ROOT_PASSWORD
-  - youtarr_mariadb_db_name,type=env,target=MARIADB_DATABASE
-  - youtarr_mariadb_user,type=env,target=MARIADB_USER
   - youtarr_mariadb_password,type=env,target=MARIADB_PASSWORD
 
 ###############################################################################

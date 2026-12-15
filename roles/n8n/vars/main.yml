@@ -12,6 +12,8 @@ n8n_container_env_defaults:
   DB_TYPE: postgresdb
   DB_POSTGRESDB_HOST: "{{ n8n_name }}-postgres"
   DB_POSTGRESDB_PORT: "5432"
+  DB_POSTGRESDB_DATABASE: "{{ n8n_postgres_db_name }}"
+  DB_POSTGRESDB_USER: "{{ n8n_postgres_user }}"
   N8N_DIAGNOSTICS_ENABLED: "false"
   WEBHOOK_URL: "{{ n8n_url }}"
   N8N_PROXY_HOPS: "1"
@@ -26,7 +28,9 @@ n8n_container_env_defaults:
 
 n8n_worker_container_env_defaults: "{{ n8n_container_env_defaults }}"
 
-n8n_postgres_container_env_defaults: {}
+n8n_postgres_container_env_defaults:
+  POSTGRES_DB: "{{ n8n_postgres_db_name }}"
+  POSTGRES_USER: "{{ n8n_postgres_user }}"
 
 n8n_redis_container_env_defaults: {}
 
@@ -37,8 +41,6 @@ n8n_runners_container_env_defaults: {}
 ###############################################################################
 
 n8n_secrets_defaults:
-  n8n_postgres_db_name: "{{ n8n_postgres_db_name }}"
-  n8n_postgres_user: "{{ n8n_postgres_user }}"
   n8n_postgres_password: "{{ n8n_postgres_password }}"
   n8n_encryption_key: "{{ n8n_encryption_key }}"
   n8n_runners_auth_token: "{{ n8n_runners_auth_token }}"
@@ -48,8 +50,6 @@ n8n_secrets_combined: >-
   | combine(n8n_secrets, recursive=True) }}
 
 n8n_container_secrets_defaults:
-  - n8n_postgres_db_name,type=env,target=DB_POSTGRESDB_DATABASE
-  - n8n_postgres_user,type=env,target=DB_POSTGRESDB_USER
   - n8n_postgres_password,type=env,target=DB_POSTGRESDB_PASSWORD
   - n8n_encryption_key,type=env,target=N8N_ENCRYPTION_KEY
   - n8n_runners_auth_token,type=env,target=N8N_RUNNERS_AUTH_TOKEN
@@ -57,8 +57,6 @@ n8n_container_secrets_defaults:
 n8n_worker_container_secrets_defaults: "{{ n8n_container_secrets_defaults }}"
 
 n8n_postgres_container_secrets_defaults:
-  - n8n_postgres_db_name,type=env,target=POSTGRES_DB
-  - n8n_postgres_user,type=env,target=POSTGRES_USER
   - n8n_postgres_password,type=env,target=POSTGRES_PASSWORD
 
 n8n_redis_container_secrets_defaults: []

@@ -12,7 +12,9 @@ nocodb_container_env_defaults:
   NC_PUBLIC_URL: "{{ nocodb_url }}"
   NC_DISABLE_TELE: "true"
 
-nocodb_postgres_container_env_defaults: {}
+nocodb_postgres_container_env_defaults:
+  POSTGRES_DB: "{{ nocodb_postgres_db_name }}"
+  POSTGRES_USER: "{{ nocodb_postgres_user }}"
 
 ###############################################################################
 # Secrets
@@ -21,8 +23,6 @@ nocodb_postgres_container_env_defaults: {}
 nocodb_secrets_defaults:
   nocodb_db: >-
     pg://{{ nocodb_name }}-postgres:5432?u={{ nocodb_postgres_user }}&p={{ nocodb_postgres_password | urlencode }}&d={{ nocodb_postgres_db_name }}
-  nocodb_postgres_db_name: "{{ nocodb_postgres_db_name }}"
-  nocodb_postgres_user: "{{ nocodb_postgres_user }}"
   nocodb_postgres_password: "{{ nocodb_postgres_password }}"
 
 nocodb_secrets_combined: >-
@@ -33,8 +33,6 @@ nocodb_container_secrets_defaults:
   - nocodb_db,type=env,target=NC_DB
 
 nocodb_postgres_container_secrets_defaults:
-  - nocodb_postgres_db_name,type=env,target=POSTGRES_DB
-  - nocodb_postgres_user,type=env,target=POSTGRES_USER
   - nocodb_postgres_password,type=env,target=POSTGRES_PASSWORD
 
 ###############################################################################
