@@ -9,6 +9,33 @@ http:
     redirect-to-https:
       redirectScheme:
         scheme: https
+    security-headers:
+      headers:
+        customResponseHeaders:
+          Server: ""
+          X-Powered-By: ""
+        contentTypeNosniff: true
+        customFrameOptionsValue: SAMEORIGIN
+        referrerPolicy: strict-origin-when-cross-origin
+        forceSTSHeader: true
+        stsIncludeSubdomains: true
+        stsSeconds: 63072000
+        stsPreload: true
+{% if pangolin_crowdsec_enable %}
+
+    # updateMaxFailure -1 keeps serving with the cached bans while CrowdSec
+    # is unreachable, instead of answering every request with 403
+    crowdsec:
+      plugin:
+        crowdsec:
+          enabled: true
+          crowdsecMode: stream
+          updateIntervalSeconds: {{ pangolin_crowdsec_bouncer_update_interval }}
+          updateMaxFailure: -1
+          crowdsecLapiScheme: http
+          crowdsecLapiHost: {{ pangolin_name }}-crowdsec:8080
+          crowdsecLapiKeyFile: /run/secrets/crowdsec_bouncer_key
+{% endif %}
 
   routers:
     main-app-router-redirect:
@@ -26,6 +53,7 @@ http:
       entryPoints:
         - websecure
       middlewares:
+        - security-headers
         - badger
       tls:
         certResolver: letsencrypt
@@ -36,6 +64,7 @@ http:
       entryPoints:
         - websecure
       middlewares:
+        - security-headers
         - badger
       tls:
         certResolver: letsencrypt
@@ -46,6 +75,7 @@ http:
       entryPoints:
         - websecure
       middlewares:
+        - security-headers
         - badger
       tls:
         certResolver: letsencrypt

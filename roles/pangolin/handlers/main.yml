@@ -17,6 +17,15 @@
     daemon_reload: true
   become: true
 
+- name: Restart crowdsec for {{ pangolin_name }}
+  ansible.builtin.systemd:
+    name: "{{ pangolin_name }}-crowdsec.service"
+    state: restarted
+    enabled: true
+    daemon_reload: true
+  become: true
+  when: pangolin_crowdsec_enable
+
 - name: Restart traefik for {{ pangolin_name }}
   ansible.builtin.systemd:
     name: "{{ pangolin_name }}-traefik.service"

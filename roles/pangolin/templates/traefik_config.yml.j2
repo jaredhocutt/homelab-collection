@@ -16,6 +16,11 @@ experimental:
     badger:
       moduleName: github.com/{{ pangolin_badger_github_repo }}
       version: {{ pangolin_badger_version }}
+{% if pangolin_crowdsec_enable %}
+    crowdsec:
+      moduleName: github.com/{{ pangolin_crowdsec_bouncer_github_repo }}
+      version: {{ pangolin_crowdsec_bouncer_version }}
+{% endif %}
 
 log:
   level: "{{ pangolin_traefik_log_level | upper }}"
@@ -24,6 +29,17 @@ log:
   maxBackups: 3
   maxAge: 3
   compress: true
+{% if pangolin_crowdsec_enable %}
+
+accessLog:
+  filePath: /var/log/traefik/access.log
+  format: json
+  fields:
+    headers:
+      defaultMode: drop
+      names:
+        User-Agent: keep
+{% endif %}
 
 certificatesResolvers:
   letsencrypt:
@@ -37,6 +53,11 @@ certificatesResolvers:
 entryPoints:
   web:
     address: ":80"
+{% if pangolin_crowdsec_enable %}
+    http:
+      middlewares:
+        - crowdsec@file
+{% endif %}
   websecure:
     address: ":443"
     transport:
@@ -47,6 +68,10 @@ entryPoints:
     http:
       tls:
         certResolver: letsencrypt
+{% if pangolin_crowdsec_enable %}
+      middlewares:
+        - crowdsec@file
+{% endif %}
       encodedCharacters:
         allowEncodedSlash: true
         allowEncodedQuestionMark: true

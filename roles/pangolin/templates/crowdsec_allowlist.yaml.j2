@@ -1,0 +1,10 @@
+{{ ansible_managed | comment }}
+
+name: pangolin/allowlist-hostnames
+description: Never ban the current addresses of these hostnames
+whitelist:
+  reason: pangolin_crowdsec_allowlist_hostnames
+  expression:
+{% for hostname in pangolin_crowdsec_allowlist_hostnames %}
+    - evt.Overflow.Alert.Source.IP in LookupHost({{ hostname | to_json }})
+{% endfor %}

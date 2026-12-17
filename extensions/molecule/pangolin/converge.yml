@@ -11,6 +11,15 @@
     pangolin_smtp_port: 465
     pangolin_smtp_user: molecule
     pangolin_smtp_password: molecule-test-password
+    pangolin_crowdsec_enable: true
+    pangolin_crowdsec_bouncer_key: molecule-test-bouncer-key
+    # Never used: CrowdSec skips enrollment with the online API off
+    pangolin_crowdsec_enroll_key: molecule-test-enroll-key
+    pangolin_crowdsec_allowlist_hostnames:
+      - localhost
+    # Keep test runs from registering with CrowdSec's central API
+    pangolin_crowdsec_container_env:
+      DISABLE_ONLINE_API: "true"
   tasks:
     - name: Include pangolin role
       ansible.builtin.include_role:

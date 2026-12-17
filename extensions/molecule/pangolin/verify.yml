@@ -11,9 +11,12 @@
       - pangolin-traefik-config.volume
       - pangolin-traefik-letsencrypt.volume
       - pangolin-traefik-logs.volume
+      - pangolin-crowdsec-config.volume
+      - pangolin-crowdsec-data.volume
       - pangolin.container
       - pangolin-gerbil.container
       - pangolin-traefik.container
+      - pangolin-crowdsec.container
   tasks:
     - name: Stat each expected quadlet file
       ansible.builtin.stat:
@@ -82,3 +85,135 @@
         that:
           - pangolin_config.stat.exists
           - pangolin_config.stat.mode == "0600"
+
+    - name: Assert traefik container quadlet waits for crowdsec and mounts the bouncer key
+      ansible.builtin.assert:
+        that:
+          - "'Wants=pangolin-crowdsec.service' in (traefik_quadlet.content | b64decode)"
+          - "'After=pangolin-crowdsec.service' in (traefik_quadlet.content | b64decode)"
+          - "'pangolin_crowdsec_bouncer_key,type=mount,target=crowdsec_bouncer_key' in (traefik_quadlet.content | b64decode)"
+
+    - name: Read crowdsec container quadlet contents
+      ansible.builtin.slurp:
+        src: "{{ quadlet_dir }}/pangolin-crowdsec.container"
+      register: crowdsec_quadlet
+
+    - name: Assert crowdsec container quadlet has the expected image, mounts and ties
+      ansible.builtin.assert:
+        that:
+          - "'docker.io/crowdsecurity/crowdsec' in (crowdsec_quadlet.content | b64decode)"
+          - "'pangolin-traefik-logs.volume:/var/log/traefik:ro' in (crowdsec_quadlet.content | b64decode)"
+          - "'PartOf=pangolin.service' in (crowdsec_quadlet.content | b64decode)"
+          - "'WantedBy=pangolin.service' in (crowdsec_quadlet.content | b64decode)"
+          - "'pangolin_crowdsec_enroll_key,type=env,target=ENROLL_KEY' in (crowdsec_quadlet.content | b64decode)"
+
+    - name: Get traefik config volume info
+      containers.podman.podman_volume_info:
+        name: pangolin-traefik-config
+      register: traefik_config_volume_info
+
+    - name: Read traefik static and dynamic config
+      ansible.builtin.slurp:
+        src: "{{ traefik_config_volume_info.volumes[0].Mountpoint }}/{{ item }}"
+      register: traefik_configs
+      loop:
+        - traefik_config.yml
+        - dynamic_config.yml
+
+    - name: Assert traefik writes an access log and uses the crowdsec bouncer
+      ansible.builtin.assert:
+        that:
+          - "'filePath: /var/log/traefik/access.log' in (traefik_configs.results[0].content | b64decode)"
+          - "'crowdsec@file' in (traefik_configs.results[0].content | b64decode)"
+          - "'crowdsecLapiHost: pangolin-crowdsec:8080' in (traefik_configs.results[1].content | b64decode)"
+          - (traefik_configs.results[1].content | b64decode | regex_findall('- security-headers') | length) == 3
+
+    - name: Request the dashboard through gerbil and traefik
+      ansible.builtin.uri:
+        url: https://127.0.0.1/
+        headers:
+          Host: pangolin.pangolin.localhost
+        validate_certs: false
+        follow_redirects: none
+        status_code: [200, 301, 302, 303, 307, 308, 401, 403, 404]
+      register: dashboard_response
+      until: dashboard_response.strict_transport_security is defined
+      retries: 12
+      delay: 5
+
+    - name: Assert the dashboard response has the security headers
+      ansible.builtin.assert:
+        that:
+          - "'max-age=63072000' in dashboard_response.strict_transport_security"
+          - dashboard_response.x_content_type_options == 'nosniff'
+          - dashboard_response.x_frame_options == 'SAMEORIGIN'
+          - dashboard_response.x_powered_by is not defined
+
+    - name: Get crowdsec config volume info
+      containers.podman.podman_volume_info:
+        name: pangolin-crowdsec-config
+      register: crowdsec_config_volume_info
+
+    - name: Stat crowdsec acquisition and allowlist files and access log rotation
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      register: crowdsec_files
+      loop:
+        - "{{ crowdsec_config_volume_info.volumes[0].Mountpoint }}/acquis.d/traefik.yaml"
+        - "{{ crowdsec_config_volume_info.volumes[0].Mountpoint }}/postoverflows/s01-whitelist/pangolin-allowlist.yaml"
+        - /etc/logrotate.d/pangolin-traefik-access
+
+    - name: Assert the crowdsec files exist
+      ansible.builtin.assert:
+        that: item.stat.exists
+        fail_msg: "{{ item.item }} is missing"
+      loop: "{{ crowdsec_files.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Check the logrotate config
+      ansible.builtin.command:
+        cmd: logrotate --debug /etc/logrotate.d/pangolin-traefik-access
+      changed_when: false
+
+    - name: List crowdsec bouncers
+      ansible.builtin.command:
+        cmd: podman exec pangolin-crowdsec cscli bouncers list -o json
+      register: crowdsec_bouncers
+      changed_when: false
+
+    - name: Assert the traefik bouncer was registered from the secret
+      ansible.builtin.assert:
+        that:
+          - "'traefik' in (crowdsec_bouncers.stdout | from_json | map(attribute='name'))"
+
+    # Proves the plugin loaded in Traefik, reached CrowdSec and authenticated
+    - name: Wait for traefik's bouncer to pull decisions
+      ansible.builtin.command:
+        cmd: podman exec pangolin-crowdsec cscli bouncers list -o json
+      register: crowdsec_bouncers_pulled
+      changed_when: false
+      until: >-
+        crowdsec_bouncers_pulled.stdout | from_json
+        | selectattr('name', 'equalto', 'traefik')
+        | selectattr('last_pull', 'truthy') | list | length > 0
+      retries: 12
+      delay: 5
+
+    - name: Wait for crowdsec to read traefik's access log
+      ansible.builtin.command:
+        cmd: podman exec pangolin-crowdsec cscli metrics show acquisition -o json
+      register: crowdsec_acquisition
+      changed_when: false
+      until: >-
+        (crowdsec_acquisition.stdout | from_json).acquisition | default({}, true) | dict2items
+        | selectattr('key', 'equalto', 'file:/var/log/traefik/access.log')
+        | selectattr('value.reads', 'gt', 0) | list | length > 0
+      retries: 12
+      delay: 5
+
+    # Loads every parser, scenario and postoverflow, the allowlist included
+    - name: Test the crowdsec configuration
+      ansible.builtin.command:
+        cmd: podman exec pangolin-crowdsec crowdsec -c /etc/crowdsec/config.yaml -t
+      changed_when: false

@@ -1,0 +1,94 @@
+---
+
+- name: Install logrotate for Traefik's access log
+  ansible.builtin.dnf:
+    name: logrotate
+    state: present
+  become: true
+
+- name: Start crowdsec config volume service to create it
+  ansible.builtin.systemd:
+    name: "{{ pangolin_crowdsec_volume_config }}-volume.service"
+    state: started
+  become: true
+
+- name: Get crowdsec config volume info
+  containers.podman.podman_volume_info:
+    name: "{{ pangolin_crowdsec_volume_config }}"
+  become: true
+  register: _pangolin_crowdsec_config_volume_info
+
+# The image fills the volume on first start without overwriting these
+- name: Create crowdsec config directories
+  ansible.builtin.file:
+    path: "{{ _pangolin_crowdsec_config_volume_info.volumes[0].Mountpoint }}/{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+  loop:
+    - acquis.d
+    - postoverflows/s01-whitelist
+
+- name: Create crowdsec acquisition file for Traefik's access log
+  ansible.builtin.template:
+    src: crowdsec_acquis_traefik.yaml.j2
+    dest: "{{ _pangolin_crowdsec_config_volume_info.volumes[0].Mountpoint }}/acquis.d/traefik.yaml"
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+  notify: Restart crowdsec for {{ pangolin_name }}
+
+- name: Create crowdsec allowlist for hostnames
+  ansible.builtin.template:
+    src: crowdsec_allowlist.yaml.j2
+    dest: "{{ _pangolin_crowdsec_config_volume_info.volumes[0].Mountpoint }}/postoverflows/s01-whitelist/pangolin-allowlist.yaml"
+    owner: root
+    group: root
+    mode: "0644"
+  become: true
+  when: pangolin_crowdsec_allowlist_hostnames | length > 0
+  notify: Restart crowdsec for {{ pangolin_name }}
+
+- name: Remove crowdsec allowlist for hostnames
+  ansible.builtin.file:
+    path: "{{ _pangolin_crowdsec_config_volume_info.volumes[0].Mountpoint }}/postoverflows/s01-whitelist/pangolin-allowlist.yaml"
+    state: absent
+  become: true
+  when: pangolin_crowdsec_allowlist_hostnames | length == 0
+  notify: Restart crowdsec for {{ pangolin_name }}
+
+- name: Start traefik logs volume service to create it
+  ansible.builtin.systemd:
+    name: "{{ pangolin_traefik_volume_logs }}-volume.service"
+    state: started
+  become: true
+
+- name: Get traefik logs volume info
+  containers.podman.podman_volume_info:
+    name: "{{ pangolin_traefik_volume_logs }}"
+  become: true
+  register: _pangolin_traefik_logs_volume_info
+
+# CrowdSec only reads a log file that exists when it starts, and it starts before Traefik
+- name: Create Traefik's access log
+  ansible.builtin.file:
+    path: "{{ _pangolin_traefik_logs_volume_info.volumes[0].Mountpoint }}/access.log"
+    state: touch
+    owner: root
+    group: root
+    mode: "0644"
+    access_time: preserve
+    modification_time: preserve
+  become: true
+
+- name: Rotate Traefik's access log
+  ansible.builtin.template:
+    src: logrotate_traefik_access.j2
+    dest: /etc/logrotate.d/{{ pangolin_name }}-traefik-access
+    owner: root
+    group: root
+    mode: "0644"
+  become: true

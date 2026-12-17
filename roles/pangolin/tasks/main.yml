@@ -1,6 +1,15 @@
 ---
 # tasks file for jaredhocutt.homelab.pangolin
 
+- name: Check the crowdsec bouncer key
+  ansible.builtin.assert:
+    that:
+      - pangolin_crowdsec_bouncer_key is defined
+      - pangolin_crowdsec_bouncer_key | length > 0
+    fail_msg: pangolin_crowdsec_enable needs pangolin_crowdsec_bouncer_key
+    quiet: true
+  when: pangolin_crowdsec_enable
+
 - name: Pull container images
   containers.podman.podman_image:
     name: "{{ item.image }}:{{ item.image_tag }}"
@@ -13,6 +22,13 @@
       image_tag: "{{ pangolin_gerbil_image_tag }}"
     - image: "{{ pangolin_traefik_image }}"
       image_tag: "{{ pangolin_traefik_image_tag }}"
+
+- name: Pull crowdsec image
+  containers.podman.podman_image:
+    name: "{{ pangolin_crowdsec_image }}:{{ pangolin_crowdsec_image_tag }}"
+    state: present
+  become: true
+  when: pangolin_crowdsec_enable
 
 - name: Create network
   containers.podman.podman_network:
@@ -45,6 +61,7 @@
   notify:
     - Restart {{ pangolin_name }}
     - Restart gerbil for {{ pangolin_name }}
+    - Restart crowdsec for {{ pangolin_name }}
     - Restart traefik for {{ pangolin_name }}
   become: true
   no_log: true
@@ -104,6 +121,14 @@
     - src: traefik_dynamic_config.yml.j2
       dest: dynamic_config.yml
   notify: Restart traefik for {{ pangolin_name }}
+
+- name: Configure crowdsec
+  ansible.builtin.include_tasks: crowdsec.yml
+  when: pangolin_crowdsec_enable
+
+- name: Remove crowdsec
+  ansible.builtin.include_tasks: crowdsec_remove.yml
+  when: not pangolin_crowdsec_enable
 
 - name: Create pangolin container
   containers.podman.podman_container:
@@ -170,6 +195,31 @@
     state: quadlet
   notify: Restart traefik for {{ pangolin_name }}
   become: true
+
+- name: Create crowdsec container
+  containers.podman.podman_container:
+    name: "{{ pangolin_name }}-crowdsec"
+    image: "{{ pangolin_crowdsec_image }}:{{ pangolin_crowdsec_image_tag }}"
+    network: "{{ pangolin_name }}.network"
+    env: "{{ lookup('jaredhocutt.homelab.container_config', 'env', container='crowdsec') }}"
+    secrets: "{{ lookup('jaredhocutt.homelab.container_config', 'secrets', container='crowdsec') }}"
+    volumes: "{{ lookup('jaredhocutt.homelab.container_config', 'volumes', container='crowdsec') }}"
+    device: "{{ lookup('jaredhocutt.homelab.container_config', 'devices', container='crowdsec') }}"
+    labels: "{{ lookup('jaredhocutt.homelab.container_config', 'labels', container='crowdsec') }}"
+    quadlet_options: "{{ lookup('jaredhocutt.homelab.container_config', 'quadlet_options', container='crowdsec') }}"
+    memory: "{{ pangolin_crowdsec_memory }}"
+    healthcheck_interval: 10s
+    healthcheck_retries: 15
+    healthcheck_timeout: 10s
+    healthcheck_start_period: 60s
+    healthcheck: CMD cscli lapi status
+    healthcheck_failure_action: kill
+    sdnotify: healthy
+    quadlet_file_mode: "0600"
+    state: quadlet
+  notify: Restart crowdsec for {{ pangolin_name }}
+  become: true
+  when: pangolin_crowdsec_enable
 
 - name: Flush handlers
   ansible.builtin.meta: flush_handlers

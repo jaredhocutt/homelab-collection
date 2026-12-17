@@ -18,11 +18,27 @@ pangolin_gerbil_container_env_defaults: {}
 
 pangolin_traefik_container_env_defaults: {}
 
+pangolin_crowdsec_container_env_defaults:
+  COLLECTIONS: "{{ pangolin_crowdsec_collections | join(' ') }}"
+  PARSERS: "{{ pangolin_crowdsec_parsers | join(' ') }}"
+  ENROLL_INSTANCE_NAME: "{{ pangolin_crowdsec_enroll_instance_name }}"
+  ENROLL_TAGS: "{{ pangolin_crowdsec_enroll_tags | join(' ') }}"
+
 ###############################################################################
 # Secrets
 ###############################################################################
 
-pangolin_secrets_defaults: {}
+pangolin_secrets_defaults: "{{ pangolin_secrets_crowdsec if pangolin_crowdsec_enable else {} }}"
+
+pangolin_secrets_crowdsec: >-
+  {{ pangolin_secrets_crowdsec_bouncer
+  | combine(pangolin_secrets_crowdsec_enroll if pangolin_crowdsec_enroll_key else {}) }}
+
+pangolin_secrets_crowdsec_bouncer:
+  pangolin_crowdsec_bouncer_key: "{{ pangolin_crowdsec_bouncer_key }}"
+
+pangolin_secrets_crowdsec_enroll:
+  pangolin_crowdsec_enroll_key: "{{ pangolin_crowdsec_enroll_key }}"
 
 pangolin_secrets_combined: >-
   {{ pangolin_secrets_defaults
@@ -32,7 +48,21 @@ pangolin_container_secrets_defaults: []
 
 pangolin_gerbil_container_secrets_defaults: []
 
-pangolin_traefik_container_secrets_defaults: []
+pangolin_traefik_container_secrets_defaults: "{{ pangolin_traefik_secrets_crowdsec if pangolin_crowdsec_enable else [] }}"
+
+pangolin_traefik_secrets_crowdsec:
+  - pangolin_crowdsec_bouncer_key,type=mount,target=crowdsec_bouncer_key
+
+pangolin_crowdsec_container_secrets_defaults: >-
+  {{ pangolin_crowdsec_secrets_bouncer
+  + (pangolin_crowdsec_secrets_enroll if pangolin_crowdsec_enroll_key else []) }}
+
+# The image registers a bouncer from /run/secrets/BOUNCER_KEY_<name>
+pangolin_crowdsec_secrets_bouncer:
+  - pangolin_crowdsec_bouncer_key,type=mount,target=BOUNCER_KEY_traefik
+
+pangolin_crowdsec_secrets_enroll:
+  - pangolin_crowdsec_enroll_key,type=env,target=ENROLL_KEY
 
 ###############################################################################
 # Volumes
@@ -50,8 +80,15 @@ pangolin_volumes_defaults:
   - name: "{{ pangolin_traefik_volume_logs }}"
     options: "{{ pangolin_traefik_volume_logs_options | default(omit) }}"
 
+pangolin_crowdsec_volumes_defaults:
+  - name: "{{ pangolin_crowdsec_volume_config }}"
+    options: "{{ pangolin_crowdsec_volume_config_options | default(omit) }}"
+  - name: "{{ pangolin_crowdsec_volume_data }}"
+    options: "{{ pangolin_crowdsec_volume_data_options | default(omit) }}"
+
 pangolin_volumes_combined: >-
   {{ pangolin_volumes_defaults
+  + (pangolin_crowdsec_volumes_defaults if pangolin_crowdsec_enable else [])
   + pangolin_volumes }}
 
 pangolin_container_volumes_defaults:
@@ -66,6 +103,11 @@ pangolin_traefik_container_volumes_defaults:
   - "{{ pangolin_traefik_volume_letsencrypt }}.volume:/letsencrypt"
   - "{{ pangolin_traefik_volume_logs }}.volume:/var/log/traefik"
 
+pangolin_crowdsec_container_volumes_defaults:
+  - "{{ pangolin_crowdsec_volume_config }}.volume:/etc/crowdsec"
+  - "{{ pangolin_crowdsec_volume_data }}.volume:/var/lib/crowdsec/data"
+  - "{{ pangolin_traefik_volume_logs }}.volume:/var/log/traefik:ro"
+
 ###############################################################################
 # Devices
 ###############################################################################
@@ -73,6 +115,7 @@ pangolin_traefik_container_volumes_defaults:
 pangolin_container_devices_defaults: []
 pangolin_gerbil_container_devices_defaults: []
 pangolin_traefik_container_devices_defaults: []
+pangolin_crowdsec_container_devices_defaults: []
 
 ###############################################################################
 # Container Labels
@@ -83,6 +126,8 @@ pangolin_container_labels_defaults: {}
 pangolin_gerbil_container_labels_defaults: {}
 
 pangolin_traefik_container_labels_defaults: {}
+
+pangolin_crowdsec_container_labels_defaults: {}
 
 ###############################################################################
 # Quadlet Options
@@ -98,11 +143,28 @@ pangolin_gerbil_container_quadlet_options_defaults:
     [Install]
     WantedBy={{ pangolin_name }}.service
 
+pangolin_traefik_container_quadlet_options_defaults: >-
+  {{ pangolin_traefik_quadlet_options_depends_gerbil
+  + (pangolin_traefik_quadlet_options_depends_crowdsec if pangolin_crowdsec_enable else []) }}
 
-pangolin_traefik_container_quadlet_options_defaults:
+pangolin_traefik_quadlet_options_depends_gerbil:
   - |
     [Unit]
     Requires={{ pangolin_name }}-gerbil.service
     After={{ pangolin_name }}-gerbil.service
     [Install]
     WantedBy={{ pangolin_name }}-gerbil.service
+
+# Wants=, so Traefik keeps serving if CrowdSec stops
+pangolin_traefik_quadlet_options_depends_crowdsec:
+  - |
+    [Unit]
+    Wants={{ pangolin_name }}-crowdsec.service
+    After={{ pangolin_name }}-crowdsec.service
+
+pangolin_crowdsec_container_quadlet_options_defaults:
+  - |
+    [Unit]
+    PartOf={{ pangolin_name }}.service
+    [Install]
+    WantedBy={{ pangolin_name }}.service

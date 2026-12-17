@@ -1,0 +1,11 @@
+{{ ansible_managed | comment }}
+
+{{ _pangolin_traefik_logs_volume_info.volumes[0].Mountpoint }}/access.log {
+    daily
+    rotate {{ pangolin_traefik_access_log_rotate }}
+    missingok
+    notifempty
+    compress
+    delaycompress
+    copytruncate
+}

@@ -10,6 +10,7 @@
     - "{{ pangolin_name }}.service"
     - "{{ pangolin_name }}-gerbil.service"
     - "{{ pangolin_name }}-traefik.service"
+    - "{{ pangolin_name }}-crowdsec.service"
     - "{{ pangolin_name }}-network.service"
 
 - name: Destroy containers
@@ -21,6 +22,7 @@
     - "{{ pangolin_name }}"
     - "{{ pangolin_name }}-gerbil"
     - "{{ pangolin_name }}-traefik"
+    - "{{ pangolin_name }}-crowdsec"
 
 - name: Destroy secrets
   containers.podman.podman_secret:
@@ -29,6 +31,15 @@
   become: true
   no_log: true
   loop: "{{ pangolin_secrets_combined | dict2items }}"
+
+- name: Destroy crowdsec secrets
+  containers.podman.podman_secret:
+    name: "{{ item }}"
+    state: absent
+  become: true
+  loop:
+    - pangolin_crowdsec_bouncer_key
+    - pangolin_crowdsec_enroll_key
 
 - name: Destroy network
   containers.podman.podman_network:
@@ -45,14 +56,23 @@
     - "{{ pangolin_name }}.container"
     - "{{ pangolin_name }}-gerbil.container"
     - "{{ pangolin_name }}-traefik.container"
+    - "{{ pangolin_name }}-crowdsec.container"
     - "{{ pangolin_name }}.network"
+
+- name: Remove Traefik access log rotation
+  ansible.builtin.file:
+    path: /etc/logrotate.d/{{ pangolin_name }}-traefik-access
+    state: absent
+  become: true
 
 - name: Destroy volumes
   ansible.builtin.include_role:
     name: jaredhocutt.homelab.podman
     tasks_from: destroy_volumes
   vars:
-    podman_destroy_volumes: "{{ pangolin_volumes_combined | map(attribute='name') | list }}"
+    podman_destroy_volumes: >-
+      {{ (pangolin_volumes_combined + pangolin_crowdsec_volumes_defaults)
+      | map(attribute='name') | unique | list }}
 
 - name: Reload systemd daemon
   ansible.builtin.systemd:

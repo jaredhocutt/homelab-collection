@@ -1,0 +1,50 @@
+---
+# Keeps the volumes; destroy.yml removes them
+
+- name: Check for a crowdsec quadlet
+  ansible.builtin.stat:
+    path: /etc/containers/systemd/{{ pangolin_name }}-crowdsec.container
+  become: true
+  register: _pangolin_crowdsec_quadlet
+
+- name: Remove crowdsec
+  when: _pangolin_crowdsec_quadlet.stat.exists
+  block:
+    - name: Stop crowdsec service
+      ansible.builtin.systemd:
+        name: "{{ pangolin_name }}-crowdsec.service"
+        state: stopped
+      become: true
+      failed_when: false
+
+    - name: Destroy crowdsec container
+      containers.podman.podman_container:
+        name: "{{ pangolin_name }}-crowdsec"
+        state: absent
+      become: true
+
+    - name: Remove crowdsec quadlet file
+      ansible.builtin.file:
+        path: /etc/containers/systemd/{{ pangolin_name }}-crowdsec.container
+        state: absent
+      become: true
+
+    - name: Reload systemd daemon
+      ansible.builtin.systemd:
+        daemon_reload: true
+      become: true
+
+- name: Destroy crowdsec secrets
+  containers.podman.podman_secret:
+    name: "{{ item }}"
+    state: absent
+  become: true
+  loop:
+    - pangolin_crowdsec_bouncer_key
+    - pangolin_crowdsec_enroll_key
+
+- name: Remove Traefik access log rotation
+  ansible.builtin.file:
+    path: /etc/logrotate.d/{{ pangolin_name }}-traefik-access
+    state: absent
+  become: true

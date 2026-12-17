@@ -9,16 +9,22 @@ pangolin_gerbil_image: ghcr.io/fosrl/gerbil
 pangolin_gerbil_image_tag: latest
 pangolin_traefik_image: ghcr.io/traefik/traefik
 pangolin_traefik_image_tag: v3.6
+pangolin_crowdsec_image: docker.io/crowdsecurity/crowdsec
+pangolin_crowdsec_image_tag: latest
 # Traefik plugin that enforces Pangolin resource auth; keep it in step with the
 # pangolin image, since the upstream installer pins the latest badger release
 pangolin_badger_github_repo: fosrl/badger
 pangolin_badger_version: v1.8.0
+pangolin_crowdsec_bouncer_github_repo: maxlerebourg/crowdsec-bouncer-traefik-plugin
+pangolin_crowdsec_bouncer_version: v1.8.4
 
 pangolin_volume_config: "{{ pangolin_name }}-config"
 pangolin_gerbil_volume_config: "{{ pangolin_name }}-gerbil-config"
 pangolin_traefik_volume_config: "{{ pangolin_name }}-traefik-config"
 pangolin_traefik_volume_letsencrypt: "{{ pangolin_name }}-traefik-letsencrypt"
 pangolin_traefik_volume_logs: "{{ pangolin_name }}-traefik-logs"
+pangolin_crowdsec_volume_config: "{{ pangolin_name }}-crowdsec-config"
+pangolin_crowdsec_volume_data: "{{ pangolin_name }}-crowdsec-data"
 
 pangolin_gerbil_ports_extra: []
 pangolin_gerbil_ports: "{{ pangolin_gerbil_ports_defaults + pangolin_gerbil_ports_extra }}"
@@ -47,6 +53,13 @@ pangolin_traefik_container_devices: []
 pangolin_traefik_container_labels: {}
 pangolin_traefik_container_quadlet_options: []
 
+pangolin_crowdsec_container_env: {}
+pangolin_crowdsec_container_secrets: []
+pangolin_crowdsec_container_volumes: []
+pangolin_crowdsec_container_devices: []
+pangolin_crowdsec_container_labels: {}
+pangolin_crowdsec_container_quadlet_options: []
+
 pangolin_memory: 2g
 pangolin_memory_reservation: 512m
 
@@ -58,3 +71,25 @@ pangolin_smtp_secure: false
 
 pangolin_host: "{{ pangolin_name }}.{{ pangolin_base_domain }}"
 pangolin_url: https://{{ pangolin_host }}
+
+pangolin_crowdsec_enable: false
+# Required when enabled: the API key Traefik's bouncer uses, any long random
+# string. CrowdSec registers it only under a new bouncer name, so after changing
+# it run `cscli bouncers delete traefik` in pangolin-crowdsec and restart it
+# pangolin_crowdsec_bouncer_key:
+pangolin_crowdsec_bouncer_update_interval: 15
+pangolin_crowdsec_collections:
+  - crowdsecurity/traefik
+# Never bans private addresses, so a client address lost to NAT can't ban everyone
+pangolin_crowdsec_parsers:
+  - crowdsecurity/whitelists
+# Never banned; looked up when an alert fires, so dynamic DNS names work
+pangolin_crowdsec_allowlist_hostnames: []
+# CrowdSec Console (app.crowdsec.net). Enrollment runs on every start; while
+# the central API is unreachable it fails and the container keeps restarting
+pangolin_crowdsec_enroll_key: ""
+pangolin_crowdsec_enroll_instance_name: "{{ pangolin_name }}"
+pangolin_crowdsec_enroll_tags: []
+pangolin_crowdsec_memory: 512m
+# Days of Traefik access log kept; Traefik writes one only with CrowdSec
+pangolin_traefik_access_log_rotate: 7
