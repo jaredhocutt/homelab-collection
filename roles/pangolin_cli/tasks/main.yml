@@ -44,6 +44,19 @@
     quadlet_options: "{{ lookup('jaredhocutt.homelab.container_config', 'quadlet_options') }}"
     cap_add:
       - NET_ADMIN
+    # After a Pangolin restart the client can reconnect its websocket but
+    # leave a site's tunnel disconnected for good, and only a restart brings it
+    # back. Healthy means registered with no site (or the client itself) shown
+    # as disconnected. No $ in the command: systemd would expand it.
+    healthcheck_interval: 30s
+    healthcheck_retries: 4
+    healthcheck_start_period: 60s
+    healthcheck_timeout: 10s
+    healthcheck: >-
+      CMD-SHELL pangolin-cli status client --json > /tmp/health-status.json
+      && grep -q '"registered": true' /tmp/health-status.json
+      && ! grep -q '"connected": false' /tmp/health-status.json
+    healthcheck_failure_action: kill
     quadlet_file_mode: "0600"
     state: quadlet
   notify: Restart {{ pangolin_cli_name }}

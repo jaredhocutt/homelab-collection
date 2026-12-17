@@ -28,3 +28,5 @@
           - "'AddCapability=NET_ADMIN' in (quadlet_contents.content | b64decode)"
           - "'AddDevice=/dev/net/tun:/dev/net/tun' in (quadlet_contents.content | b64decode)"
           - "'test-endpoint.example' in (quadlet_contents.content | b64decode)"
+          - "'pangolin-cli status client --json' in (quadlet_contents.content | b64decode)"
+          - "'HealthOnFailure=kill' in (quadlet_contents.content | b64decode)"
