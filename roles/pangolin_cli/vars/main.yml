@@ -50,4 +50,9 @@ pangolin_cli_container_labels_defaults: {}
 # Quadlet Options
 ###############################################################################
 
-pangolin_cli_container_quadlet_options_defaults: []
+# The client exits when it can't reach the server at startup. At systemd's
+# default 100ms between restarts it hits the start limit and stays down.
+pangolin_cli_container_quadlet_options_defaults:
+  - |
+    [Service]
+    RestartSec=5

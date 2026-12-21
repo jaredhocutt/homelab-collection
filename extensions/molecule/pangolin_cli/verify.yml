@@ -30,3 +30,4 @@
           - "'test-endpoint.example' in (quadlet_contents.content | b64decode)"
           - "'pangolin-cli status client --json' in (quadlet_contents.content | b64decode)"
           - "'HealthOnFailure=kill' in (quadlet_contents.content | b64decode)"
+          - "'RestartSec=5' in (quadlet_contents.content | b64decode)"
