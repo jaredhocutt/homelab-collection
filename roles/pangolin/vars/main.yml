@@ -28,7 +28,13 @@ pangolin_crowdsec_container_env_defaults:
 # Secrets
 ###############################################################################
 
-pangolin_secrets_defaults: "{{ pangolin_secrets_crowdsec if pangolin_crowdsec_enable else {} }}"
+pangolin_secrets_defaults: >-
+  {{ pangolin_secrets_server
+  | combine(pangolin_secrets_crowdsec if pangolin_crowdsec_enable else {}) }}
+
+pangolin_secrets_server:
+  pangolin_server_secret: "{{ pangolin_server_secret }}"
+  pangolin_smtp_password: "{{ pangolin_smtp_password }}"
 
 pangolin_secrets_crowdsec: >-
   {{ pangolin_secrets_crowdsec_bouncer
@@ -44,7 +50,9 @@ pangolin_secrets_combined: >-
   {{ pangolin_secrets_defaults
   | combine(pangolin_secrets, recursive=True) }}
 
-pangolin_container_secrets_defaults: []
+pangolin_container_secrets_defaults:
+  - pangolin_server_secret,type=env,target=SERVER_SECRET
+  - pangolin_smtp_password,type=env,target=EMAIL_SMTP_PASS
 
 pangolin_gerbil_container_secrets_defaults: []
 

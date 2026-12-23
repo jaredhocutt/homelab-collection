@@ -40,10 +40,12 @@
         src: "{{ quadlet_dir }}/pangolin.container"
       register: pangolin_quadlet
 
-    - name: Assert pangolin container quadlet has the expected image
+    - name: Assert pangolin container quadlet has the expected image and secrets
       ansible.builtin.assert:
         that:
           - "'ghcr.io/fosrl/pangolin' in (pangolin_quadlet.content | b64decode)"
+          - "'pangolin_server_secret,type=env,target=SERVER_SECRET' in (pangolin_quadlet.content | b64decode)"
+          - "'pangolin_smtp_password,type=env,target=EMAIL_SMTP_PASS' in (pangolin_quadlet.content | b64decode)"
 
     - name: Read gerbil container quadlet contents
       ansible.builtin.slurp:
@@ -85,6 +87,17 @@
         that:
           - pangolin_config.stat.exists
           - pangolin_config.stat.mode == "0600"
+
+    - name: Read pangolin config.yml
+      ansible.builtin.slurp:
+        src: "{{ config_volume_info.volumes[0].Mountpoint }}/config.yml"
+      register: pangolin_config_content
+
+    - name: Assert pangolin config.yml holds no secrets
+      ansible.builtin.assert:
+        that:
+          - "'molecule-test-secret' not in (pangolin_config_content.content | b64decode)"
+          - "'molecule-test-password' not in (pangolin_config_content.content | b64decode)"
 
     - name: Assert traefik container quadlet waits for crowdsec and mounts the bouncer key
       ansible.builtin.assert:

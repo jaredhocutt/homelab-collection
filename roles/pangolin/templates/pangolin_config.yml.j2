@@ -16,7 +16,6 @@ domains:
     cert_resolver: "letsencrypt"
 
 server:
-  secret: "{{ pangolin_server_secret }}"
   cors:
     origins:
       - "{{ pangolin_url }}"
@@ -35,7 +34,6 @@ email:
   smtp_host: {{ pangolin_smtp_host }}
   smtp_port: {{ pangolin_smtp_port }}
   smtp_user: {{ pangolin_smtp_user }}
-  smtp_pass: {{ pangolin_smtp_password }}
   smtp_secure: {{ pangolin_smtp_secure | bool | lower }}
   no_reply: {{ pangolin_no_reply }}
 
