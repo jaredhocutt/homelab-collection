@@ -7,6 +7,7 @@
     expected_quadlets:
       - immich.network
       - immich-data.volume
+      - immich-cache.volume
       - immich-machine-learning-cache.volume
       - immich-postgres-data.volume
       - immich-redis-data.volume
@@ -42,6 +43,7 @@
         that:
           - "'ghcr.io/immich-app/immich-server' in (container_quadlet.content | b64decode)"
           - "'immich-data.volume:/data' in (container_quadlet.content | b64decode)"
+          - "'immich-cache.volume:/cache' in (container_quadlet.content | b64decode)"
           - "'/etc/localtime:/etc/localtime:ro' in (container_quadlet.content | b64decode)"
           - "'2283:2283' in (container_quadlet.content | b64decode)"
           - "'User=2201' in (container_quadlet.content | b64decode)"
@@ -51,6 +53,16 @@
           - "'AddDevice=/dev/zero:/dev/molecule-gpu' in (container_quadlet.content | b64decode)"
           - "'Requires=immich-postgres.service' in (container_quadlet.content | b64decode)"
           - "'Requires=immich-redis.service' in (container_quadlet.content | b64decode)"
+
+    - name: Check that immich can write to its cache volume
+      ansible.builtin.command:
+        cmd: podman exec immich sh -c 'touch /cache/molecule && rm /cache/molecule'
+      changed_when: false
+      # The last handlers restart what immich requires, so it may still be starting
+      register: cache_write
+      until: cache_write is success
+      retries: 24
+      delay: 5
 
     - name: Read postgres container quadlet contents
       ansible.builtin.slurp:

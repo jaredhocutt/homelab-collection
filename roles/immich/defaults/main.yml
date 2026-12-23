@@ -4,7 +4,7 @@
 immich_name: immich
 
 immich_image: ghcr.io/immich-app/immich-server
-immich_image_tag: v3
+immich_image_tag: v4
 # The machine learning image version must match the server image version
 immich_machine_learning_image: ghcr.io/immich-app/immich-machine-learning
 immich_machine_learning_image_tag: "{{ immich_image_tag }}"
@@ -14,6 +14,8 @@ immich_redis_image: docker.io/valkey/valkey
 immich_redis_image_tag: "9"
 
 immich_volume_data: "{{ immich_name }}-data"
+# Data the server can download again; upstream recommends fast local storage
+immich_volume_cache: "{{ immich_name }}-cache"
 immich_machine_learning_volume_cache: "{{ immich_name }}-machine-learning-cache"
 immich_postgres_volume_data: "{{ immich_name }}-postgres-data"
 immich_redis_volume_data: "{{ immich_name }}-redis-data"

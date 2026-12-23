@@ -162,7 +162,9 @@
     publish: "{{ immich_traefik_enable | ternary(omit, immich_ports) }}"
     healthcheck_interval: 30s
     healthcheck_retries: 5
-    healthcheck_start_period: 30s
+    # The API answers only once database migrations finish, which can take
+    # minutes on a major update; failures after this period kill the container
+    healthcheck_start_period: 900s
     healthcheck_timeout: 10s
     healthcheck: CMD-SHELL immich-healthcheck
     healthcheck_failure_action: kill
