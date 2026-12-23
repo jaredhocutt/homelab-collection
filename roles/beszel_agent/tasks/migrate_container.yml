@@ -1,0 +1,125 @@
+---
+# Replaces the Podman container agent this role used to deploy. Runs only while
+# its quadlet file is still there, so a host that has moved skips it.
+
+- name: Check for the container agent's quadlet file
+  ansible.builtin.stat:
+    path: "{{ beszel_agent_container_quadlet }}"
+  register: _beszel_agent_container_quadlet_stat
+
+- name: Replace the container agent
+  when: _beszel_agent_container_quadlet_stat.stat.exists
+  block:
+    - name: Stop the container agent
+      ansible.builtin.systemd:
+        name: "{{ beszel_agent_name }}.service"
+        state: stopped
+      become: true
+      failed_when: false
+
+    - name: Get the container agent's data volume
+      containers.podman.podman_volume_info:
+        name: "{{ beszel_agent_container_volume }}"
+      register: _beszel_agent_container_volume_info
+      become: true
+      failed_when: false
+
+    - name: Check for the container agent's fingerprint
+      ansible.builtin.stat:
+        path: "{{ _beszel_agent_container_volume_info.volumes[0].Mountpoint }}/fingerprint"
+      register: _beszel_agent_container_fingerprint
+      become: true
+      when: _beszel_agent_container_volume_info.volumes | default([]) | length > 0
+
+    # The hub knows a system by its fingerprint, and the binary would generate
+    # a different one (it can't read the DMI product UUID as a non-root user),
+    # so carry it over. systemd chowns the directory to the dynamic user at start.
+    - name: Carry over the fingerprint
+      when: _beszel_agent_container_fingerprint.stat.exists | default(false)
+      block:
+        - name: Create the private state directory
+          ansible.builtin.file:
+            path: /var/lib/private
+            state: directory
+            owner: root
+            group: root
+            mode: "0700"
+          become: true
+
+        - name: Create the agent's state directory
+          ansible.builtin.file:
+            path: /var/lib/private/{{ beszel_agent_name }}
+            state: directory
+            owner: root
+            group: root
+            mode: "0755"
+          register: _beszel_agent_state_dir
+          become: true
+
+        # In check mode the directory may not exist yet, which fails the copy
+        - name: Copy the fingerprint
+          ansible.builtin.copy:
+            src: "{{ _beszel_agent_container_fingerprint.stat.path }}"
+            dest: /var/lib/private/{{ beszel_agent_name }}/fingerprint
+            owner: root
+            group: root
+            mode: "0644"
+            remote_src: true
+            force: false
+          become: true
+          when: not (ansible_check_mode and _beszel_agent_state_dir.changed)
+
+    - name: Destroy the container
+      containers.podman.podman_container:
+        name: "{{ beszel_agent_name }}"
+        state: absent
+      become: true
+
+    - name: Destroy the container's secret
+      containers.podman.podman_secret:
+        name: "{{ beszel_agent_container_secret }}"
+        state: absent
+      become: true
+      no_log: true
+
+    - name: Remove the container's quadlet file
+      ansible.builtin.file:
+        path: "{{ beszel_agent_container_quadlet }}"
+        state: absent
+      become: true
+
+    # Only on a host where the container got perf events for intel_gpu_top
+    - name: List SELinux modules
+      ansible.builtin.command: semodule --list-modules
+      register: _beszel_agent_selinux_modules
+      changed_when: false
+      check_mode: false
+      become: true
+
+    - name: Remove the container's SELinux module
+      ansible.builtin.command: semodule --remove {{ beszel_agent_container_selinux_module }}
+      changed_when: true
+      become: true
+      when: beszel_agent_container_selinux_module in _beszel_agent_selinux_modules.stdout_lines
+
+    - name: Remove the container's seccomp profile and SELinux policy
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      become: true
+      loop:
+        - "{{ beszel_agent_container_seccomp_profile }}"
+        - "{{ beszel_agent_container_selinux_policy }}"
+
+    - name: Destroy the container's volume
+      ansible.builtin.include_role:
+        name: jaredhocutt.homelab.podman
+        tasks_from: destroy_volumes
+      vars:
+        podman_destroy_volumes:
+          - "{{ beszel_agent_container_volume }}"
+
+    - name: Reload systemd daemon
+      ansible.builtin.systemd:
+        daemon_reload: true
+      become: true

@@ -29,8 +29,18 @@ socket_proxy_user: "65534:0"
 # network (socket_proxy_network), starts before the app, and accepts only
 # socket_proxy_attach_to's hostname; point the app at
 # tcp://<socket_proxy_name>:2375.
+#
+# Socket mode is for a client on the host itself (a systemd service such as
+# beszel_agent): the proxy has no network and serves a unix socket,
+# <socket_proxy_socket_dir>/docker.sock, that only members of
+# socket_proxy_socket_group can open. The proxy starts before
+# socket_proxy_attach_to, the client's unit; point the client at
+# unix://<socket_proxy_socket_dir>/docker.sock and add it to the group.
 socket_proxy_network_mode: container
 socket_proxy_network: "{{ socket_proxy_attach_to }}"
+
+socket_proxy_socket_dir: /run/{{ socket_proxy_name }}
+socket_proxy_socket_group: "{{ socket_proxy_name }}"
 
 # socket_proxy_allow
 # maps HTTP methods to path regexes, e.g. {GET: /containers/json}. Patterns are

@@ -31,11 +31,44 @@
   no_log: true
   loop: "{{ socket_proxy_secrets_combined | dict2items }}"
 
+- name: Create the socket directory
+  when: socket_proxy_network_mode == 'socket'
+  block:
+    - name: Create the socket group
+      ansible.builtin.group:
+        name: "{{ socket_proxy_socket_group }}"
+        system: true
+      become: true
+
+    - name: Create the socket directory's tmpfiles config
+      ansible.builtin.copy:
+        content: |
+          d {{ socket_proxy_socket_dir }} 2750 {{ socket_proxy_socket_dir_owner }} {{ socket_proxy_socket_group }} -
+        dest: "{{ socket_proxy_socket_tmpfiles }}"
+        owner: root
+        group: root
+        mode: "0644"
+      become: true
+
+    # The same as the tmpfiles config, for now
+    - name: Create the socket directory
+      ansible.builtin.file:
+        path: "{{ socket_proxy_socket_dir }}"
+        state: directory
+        owner: "{{ socket_proxy_socket_dir_owner }}"
+        group: "{{ socket_proxy_socket_group }}"
+        mode: "2750"
+      notify: Restart {{ socket_proxy_name }}
+      become: true
+
 - name: Create socket-proxy container
   containers.podman.podman_container:
     name: "{{ socket_proxy_name }}"
     image: "{{ socket_proxy_image }}:{{ socket_proxy_image_tag }}"
-    network: "{{ ('container:' ~ socket_proxy_attach_to) if socket_proxy_network_mode == 'container' else (socket_proxy_network ~ '.network') }}"
+    network: >-
+      {{ {'container': 'container:' ~ socket_proxy_attach_to,
+          'bridge': socket_proxy_network ~ '.network',
+          'socket': 'none'}[socket_proxy_network_mode] }}
     env: "{{ lookup('jaredhocutt.homelab.container_config', 'env') }}"
     secrets: "{{ lookup('jaredhocutt.homelab.container_config', 'secrets') }}"
     volumes: "{{ lookup('jaredhocutt.homelab.container_config', 'volumes') }}"

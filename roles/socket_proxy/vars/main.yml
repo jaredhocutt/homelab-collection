@@ -9,10 +9,18 @@ socket_proxy_container_env_allow: >-
   {{ dict(socket_proxy_allow.keys() | map('upper') | map('regex_replace', '^', 'SP_ALLOW_')
   | zip(socket_proxy_allow.values())) }}
 
-# Bridge mode listens on the app's network, so only the app's hostname may connect
-socket_proxy_container_env_network: >-
-  {{ (socket_proxy_network_mode == 'bridge')
-  | ternary({'SP_LISTENIP': '0.0.0.0', 'SP_ALLOWFROM': socket_proxy_attach_to}, {}) }}
+# Bridge mode listens on the app's network, so only the app's hostname may
+# connect. Socket mode serves a unix socket instead of TCP, readable and
+# writable by the socket directory's group, which the setgid directory gives it.
+socket_proxy_container_env_network_modes:
+  container: {}
+  bridge:
+    SP_LISTENIP: 0.0.0.0
+    SP_ALLOWFROM: "{{ socket_proxy_attach_to }}"
+  socket:
+    SP_PROXYSOCKETENDPOINT: "{{ socket_proxy_socket_container_dir }}/docker.sock"
+    SP_PROXYSOCKETENDPOINTFILEMODE: "0660"
+socket_proxy_container_env_network: "{{ socket_proxy_container_env_network_modes[socket_proxy_network_mode] }}"
 
 # The watchdog stops the proxy when the host socket goes away, and the common
 # Restart=always brings it back. The image has no shell for a healthcheck.
@@ -43,8 +51,23 @@ socket_proxy_volumes_combined: >-
   {{ socket_proxy_volumes_defaults
   + socket_proxy_volumes }}
 
-socket_proxy_container_volumes_defaults:
-  - "{{ socket_proxy_podman_socket }}:/var/run/docker.sock"
+socket_proxy_container_volumes_defaults: >-
+  {{ [socket_proxy_podman_socket ~ ':/var/run/docker.sock']
+  + ([socket_proxy_socket_dir ~ ':' ~ socket_proxy_socket_container_dir]
+     if socket_proxy_network_mode == 'socket' else []) }}
+
+###############################################################################
+# Socket Mode
+###############################################################################
+
+socket_proxy_socket_container_dir: /proxy
+
+# The proxy's UID owns the directory, so it can create the socket there
+socket_proxy_socket_dir_owner: "{{ socket_proxy_user.split(':')[0] }}"
+
+# Recreated at boot, since /run is a tmpfs. Setgid, so the socket the proxy
+# creates gets the directory's group rather than the proxy's.
+socket_proxy_socket_tmpfiles: /etc/tmpfiles.d/{{ socket_proxy_name }}.conf
 
 ###############################################################################
 # Devices
@@ -78,5 +101,7 @@ socket_proxy_quadlet_options_depends_bridge:
     PartOf={{ socket_proxy_attach_to }}.service
     [Install]
     WantedBy={{ socket_proxy_attach_to }}.service
+# Socket mode serves a host service the same way
+socket_proxy_quadlet_options_depends_socket: "{{ socket_proxy_quadlet_options_depends_bridge }}"
 socket_proxy_container_quadlet_options_defaults: >-
   {{ lookup('ansible.builtin.vars', 'socket_proxy_quadlet_options_depends_' ~ socket_proxy_network_mode) }}

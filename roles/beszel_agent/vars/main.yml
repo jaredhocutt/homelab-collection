@@ -1,79 +1,52 @@
 ---
 # vars file for jaredhocutt.homelab.beszel_agent
 
+beszel_agent_bin_path: /usr/local/bin/beszel-agent
+beszel_agent_unit_path: /etc/systemd/system/{{ beszel_agent_name }}.service
+# Root-only: the token, and the resolv.conf the unit binds in
+beszel_agent_config_dir: /etc/{{ beszel_agent_name }}
+beszel_agent_installed_version: ""
+
 ###############################################################################
 # Environment
 ###############################################################################
 
 # The agent connects out to the hub over WebSocket (HUB_URL and TOKEN) and
 # checks the hub's signature with KEY, the hub's public key. LISTEN is its SSH
-# server, the hub's fallback when no WebSocket is connected.
-beszel_agent_container_env_defaults:
+# server, the hub's fallback when no WebSocket is connected. The token comes
+# from a systemd credential (TOKEN_FILE), set in the unit.
+beszel_agent_env_defaults:
   LISTEN: "45876"
   HUB_URL: "{{ beszel_agent_hub_url }}"
   KEY: "{{ beszel_agent_key }}"
   DOCKER_HOST: "{{ beszel_agent_docker_host }}"
+  SKIP_SYSTEMD_LOGS: "{{ 'false' if beszel_agent_service_logs else 'true' }}"
+
+beszel_agent_env_combined: >-
+  {{ beszel_agent_env_defaults
+  | combine(beszel_agent_env) }}
 
 ###############################################################################
-# Secrets
+# Groups
 ###############################################################################
 
-beszel_agent_secrets_defaults:
-  beszel_agent_token: "{{ beszel_agent_token }}"
+# journalctl, for service logs
+beszel_agent_supplementary_groups_defaults: "{{ ['systemd-journal'] if beszel_agent_service_logs else [] }}"
 
-beszel_agent_secrets_combined: >-
-  {{ beszel_agent_secrets_defaults
-  | combine(beszel_agent_secrets, recursive=True) }}
-
-beszel_agent_container_secrets_defaults:
-  - beszel_agent_token,type=env,target=TOKEN
+beszel_agent_supplementary_groups_combined: >-
+  {{ beszel_agent_supplementary_groups_defaults
+  + beszel_agent_supplementary_groups }}
 
 ###############################################################################
-# Volumes
+# Container agent (before the move to the binary)
 ###############################################################################
 
-beszel_agent_volumes_defaults:
-  - name: "{{ beszel_agent_volume_data }}"
-    options: "{{ beszel_agent_volume_data_options | default(omit) }}"
+beszel_agent_container_quadlet: /etc/containers/systemd/{{ beszel_agent_name }}.container
+beszel_agent_container_volume: "{{ beszel_agent_name }}-data"
+beszel_agent_container_secret: beszel_agent_token
 
-beszel_agent_volumes_combined: >-
-  {{ beszel_agent_volumes_defaults
-  + beszel_agent_volumes }}
-
-# The agent only falls back to os-release when Podman's /info isn't reachable
-# at startup, which a socket proxy never is, since it starts after the agent
-beszel_agent_container_volumes_defaults:
-  - "{{ beszel_agent_volume_data }}.volume:/var/lib/beszel-agent"
-  - /usr/lib/os-release:/etc/os-release:ro
-
-###############################################################################
-# Devices
-###############################################################################
-
-beszel_agent_container_devices_defaults: []
-
-###############################################################################
-# Container Labels
-###############################################################################
-
-beszel_agent_container_labels_defaults: {}
-
-###############################################################################
-# Quadlet Options
-###############################################################################
-
-beszel_agent_quadlet_options_perf_events:
-  - |
-    [Container]
-    AddCapability=CAP_PERFMON
-    SeccompProfile={{ beszel_agent_seccomp_profile }}
-    SecurityLabelType={{ beszel_agent_selinux_module }}.process
-beszel_agent_container_quadlet_options_defaults: "{{ beszel_agent_quadlet_options_perf_events if beszel_agent_perf_events else [] }}"
-
-###############################################################################
-# Perf Events
-###############################################################################
-
-beszel_agent_seccomp_profile: /etc/containers/{{ beszel_agent_name }}-seccomp.json
-beszel_agent_selinux_module: "{{ beszel_agent_name | replace('-', '_') }}"
-beszel_agent_selinux_policy: /etc/containers/{{ beszel_agent_selinux_module }}.cil
+# What the container needed for intel_gpu_top's perf events, on hosts with an
+# i915 GPU
+beszel_agent_container_seccomp_profile: /etc/containers/{{ beszel_agent_name }}-seccomp.json
+beszel_agent_container_selinux_module: "{{ beszel_agent_name | replace('-', '_') }}"
+beszel_agent_container_selinux_policy: /etc/containers/{{ beszel_agent_container_selinux_module }}.cil

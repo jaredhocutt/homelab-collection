@@ -7,7 +7,55 @@
     # A throwaway key: the agent won't start without a parsable one
     beszel_agent_key: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEpTXMnr0NfIn+XO6vgYVszlmp2OlqI5V1E9VFdN1Pxb molecule
     beszel_agent_token: molecule-token
+    beszel_agent_docker_host: unix:///run/socket-proxy-beszel-agent/docker.sock
+    beszel_agent_supplementary_groups:
+      - socket-proxy-beszel-agent
+    beszel_agent_env:
+      DISABLE_SSH: "true"
+    beszel_agent_dns:
+      - 192.0.2.53
   tasks:
+    # Molecule only: in the nested instance systemd can't set up a
+    # StateDirectory= on its overlayfs /var/lib ("Failed to set up special
+    # execution directory in /var/lib: No such device", even for a static
+    # User=), and LoadCredential= leaves $CREDENTIALS_DIRECTORY empty even for
+    # a root unit. Both work on a Fedora host (checked on systemd 259 with XFS
+    # and SELinux), so here the agent keeps its data in its private /tmp and
+    # takes the token as plain env, which it prefers over TOKEN_FILE.
+    - name: Create the agent's drop-in directory
+      ansible.builtin.file:
+        path: /etc/systemd/system/beszel-agent.service.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+      become: true
+
+    - name: Create the agent's molecule drop-in
+      ansible.builtin.copy:
+        content: |
+          [Service]
+          StateDirectory=
+          Environment="DATA_DIR=/tmp/beszel-agent"
+          Environment="TOKEN={{ beszel_agent_token }}"
+        dest: /etc/systemd/system/beszel-agent.service.d/molecule.conf
+        owner: root
+        group: root
+        mode: "0644"
+      become: true
+
+    # The agent's socket proxy in socket mode, before the agent whose unit
+    # joins its group
+    - name: Include socket_proxy role
+      ansible.builtin.include_role:
+        name: jaredhocutt.homelab.socket_proxy
+      vars:
+        socket_proxy_name: socket-proxy-beszel-agent
+        socket_proxy_attach_to: beszel-agent
+        socket_proxy_network_mode: socket
+        socket_proxy_allow:
+          GET: (/v1[.][0-9]+)?/(version|info|containers/json|containers/[^/]+/(json|stats)|images/.+/json)
+
     - name: Include beszel_agent role
       ansible.builtin.include_role:
         name: jaredhocutt.homelab.beszel_agent

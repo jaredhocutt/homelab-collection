@@ -3,38 +3,110 @@
   hosts: all
   gather_facts: false
   vars:
-    quadlet_dir: /etc/containers/systemd
-    expected_quadlets:
-      - beszel-agent-data.volume
-      - beszel-agent.container
+    unit_path: /etc/systemd/system/beszel-agent.service
+    proxy_socket: /run/socket-proxy-beszel-agent/docker.sock
+    # A transient user, like the agent's, that may or may not join the proxy's group
+    curl_as_dynamic_user: >-
+      systemd-run --quiet --wait --pipe --property=DynamicUser=yes
+      {{ '--property=SupplementaryGroups=socket-proxy-beszel-agent' if item.member else '' }}
+      curl --silent --output /dev/null --write-out '%{http_code}'
+      --unix-socket {{ proxy_socket }} http://localhost/v1.41/version
   tasks:
-    - name: Stat each expected quadlet file
+    - name: Stat the beszel-agent binary
       ansible.builtin.stat:
-        path: "{{ quadlet_dir }}/{{ item }}"
-      register: quadlet_stats
-      loop: "{{ expected_quadlets }}"
+        path: /usr/local/bin/beszel-agent
+      register: binary
 
-    - name: Assert each quadlet file exists with the expected mode
+    - name: Assert the beszel-agent binary was installed
       ansible.builtin.assert:
         that:
-          - item.stat.exists
-          - item.stat.size > 0
-          - item.stat.mode == "0600"
-        fail_msg: "Quadlet {{ item.item }} missing or has wrong mode/size"
-      loop: "{{ quadlet_stats.results }}"
-      loop_control:
-        label: "{{ item.item }}"
+          - binary.stat.exists
+          - binary.stat.mode == "0755"
 
-    - name: Read beszel-agent container quadlet contents
+    - name: Get the installed version
+      ansible.builtin.command:
+        cmd: /usr/local/bin/beszel-agent --version
+      register: version
+      changed_when: false
+
+    - name: Assert the binary reports its version
+      ansible.builtin.assert:
+        that:
+          - version.stdout is match('beszel-agent [0-9]+\.[0-9]+\.[0-9]+')
+
+    - name: Stat the token file
+      ansible.builtin.stat:
+        path: /etc/beszel-agent/token
+      register: token
+      become: true
+
+    - name: Assert the token file is root-only
+      ansible.builtin.assert:
+        that:
+          - token.stat.exists
+          - token.stat.pw_name == 'root'
+          - token.stat.mode == "0600"
+
+    - name: Read the systemd service file
       ansible.builtin.slurp:
-        src: "{{ quadlet_dir }}/beszel-agent.container"
-      register: container_quadlet
+        src: "{{ unit_path }}"
+      register: service_file
 
-    - name: Assert beszel-agent container quadlet has the expected image, network, volume, and hub
+    - name: Assert the service file has the hub, credential, proxy and sandbox
+      vars:
+        unit: "{{ service_file.content | b64decode }}"
       ansible.builtin.assert:
         that:
-          - "'docker.io/henrygd/beszel-agent' in (container_quadlet.content | b64decode)"
-          - "'Network=host' in (container_quadlet.content | b64decode)"
-          - "'beszel-agent-data.volume:/var/lib/beszel-agent' in (container_quadlet.content | b64decode)"
-          - "'test-hub.example' in (container_quadlet.content | b64decode)"
-          - "'beszel_agent_token,type=env,target=TOKEN' in (container_quadlet.content | b64decode)"
+          - "'ExecStart=/usr/local/bin/beszel-agent' in unit"
+          - "'Environment=\"HUB_URL=http://test-hub.example:8090\"' in unit"
+          - "'Environment=\"DOCKER_HOST=unix:///run/socket-proxy-beszel-agent/docker.sock\"' in unit"
+          - "'Environment=\"DISABLE_SSH=true\"' in unit"
+          - "'LoadCredential=token:/etc/beszel-agent/token' in unit"
+          - "'Environment=\"TOKEN_FILE=%d/token\"' in unit"
+          - "'molecule-token' not in unit"
+          - "'DynamicUser=yes' in unit"
+          - "'SupplementaryGroups=systemd-journal socket-proxy-beszel-agent' in unit"
+          - "'BindReadOnlyPaths=/etc/beszel-agent/resolv.conf:/etc/resolv.conf' in unit"
+          - "'ProtectSystem=strict' in unit"
+
+    - name: Check the unit with systemd-analyze
+      ansible.builtin.command:
+        cmd: systemd-analyze verify {{ unit_path }}
+      changed_when: false
+      become: true
+
+    - name: Wait for the agent to be running
+      ansible.builtin.systemd:
+        name: beszel-agent.service
+      register: agent_service
+      become: true
+      retries: 10
+      delay: 3
+      until: agent_service.status.ActiveState == 'active'
+
+    - name: Stat the proxy's socket
+      ansible.builtin.stat:
+        path: "{{ proxy_socket }}"
+      register: socket
+      become: true
+
+    - name: Assert the socket belongs to the proxy's group
+      ansible.builtin.assert:
+        that:
+          - socket.stat.exists
+          - socket.stat.issock
+          - socket.stat.gr_name == 'socket-proxy-beszel-agent'
+          - socket.stat.mode == "0660"
+
+    - name: Call the proxy as a member and as a non-member of its group
+      ansible.builtin.command:
+        cmd: "{{ curl_as_dynamic_user }}"
+      register: proxy_call
+      changed_when: false
+      failed_when: >-
+        (item.member and proxy_call.stdout != '200')
+        or (not item.member and proxy_call.rc == 0)
+      become: true
+      loop:
+        - member: true
+        - member: false

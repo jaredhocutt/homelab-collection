@@ -1,0 +1,55 @@
+{% macro escape(value) -%}
+{{ value | string | replace('\\', '\\\\') | replace('"', '\\"') | replace('%', '%%') }}
+{%- endmacro -%}
+# {{ ansible_managed }}
+
+[Unit]
+Description=Beszel Agent
+Documentation=https://beszel.dev/guide/agent-installation
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+ExecStart={{ beszel_agent_bin_path }}
+{% for key, value in beszel_agent_env_combined.items() %}
+Environment="{{ key }}={{ escape(value) }}"
+{% endfor %}
+# Readable only by the service, under $CREDENTIALS_DIRECTORY (%d)
+LoadCredential=token:{{ beszel_agent_config_dir }}/token
+Environment="TOKEN_FILE=%d/token"
+Restart=on-failure
+RestartSec=5
+
+# A transient user, allocated at start; the data dir (fingerprint) is
+# /var/lib/private/{{ beszel_agent_name }}, linked from /var/lib/{{ beszel_agent_name }}
+DynamicUser=yes
+StateDirectory={{ beszel_agent_name }}
+SupplementaryGroups={{ beszel_agent_supplementary_groups_combined | join(' ') }}
+AmbientCapabilities={{ beszel_agent_capabilities | join(' ') }}
+CapabilityBoundingSet={{ beszel_agent_capabilities | join(' ') }}
+{% if beszel_agent_dns | length > 0 %}
+BindReadOnlyPaths={{ beszel_agent_config_dir }}/resolv.conf:/etc/resolv.conf
+{% endif %}
+
+# Upstream's sandboxing (DynamicUser= also implies NoNewPrivileges=,
+# ProtectSystem=strict, ProtectHome=read-only, PrivateTmp=, RemoveIPC= and
+# RestrictSUIDSGID=). ProtectHome= must stay read-only, not yes, so /home's
+# disk usage is real.
+KeyringMode=private
+LockPersonality=yes
+NoNewPrivileges=yes
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHome=read-only
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectSystem=strict
+PrivateTmp=yes
+RemoveIPC=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

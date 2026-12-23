@@ -3,26 +3,38 @@
 
 beszel_agent_name: beszel-agent
 
-beszel_agent_image: docker.io/henrygd/beszel-agent
-beszel_agent_image_tag: latest
+beszel_agent_github_repo: henrygd/beszel
+beszel_agent_version: latest
 
-beszel_agent_volume_data: "{{ beszel_agent_name }}-data"
+# The static build. The _glibc build only adds the NVML collector for NVIDIA GPUs.
+beszel_agent_arch: amd64
+beszel_agent_download_base_url: https://github.com/{{ beszel_agent_github_repo }}/releases/download/{{ beszel_agent_version }}
+beszel_agent_download_url: "{{ beszel_agent_download_base_url }}/beszel-agent_linux_{{ beszel_agent_arch }}.tar.gz"
+beszel_agent_checksums_url: "{{ beszel_agent_download_base_url }}/beszel_{{ beszel_agent_version | regex_replace('^v', '') }}_checksums.txt"
 
-beszel_agent_secrets: {}
-beszel_agent_volumes: []
+# Extra environment for the agent (DISABLE_SSH, NICS, EXTRA_FILESYSTEMS, ...)
+beszel_agent_env: {}
 
-beszel_agent_container_env: {}
-beszel_agent_container_secrets: []
-beszel_agent_container_volumes: []
-beszel_agent_container_devices: []
-beszel_agent_container_labels: {}
-beszel_agent_container_quadlet_options: []
+# Where the agent reaches the Podman API (DOCKER_HOST); empty turns container
+# monitoring off. The agent runs as a dynamic user that can't open the rootful
+# Podman socket, so deploy a socket_proxy instance in socket mode, point this at
+# its socket and add its group to beszel_agent_supplementary_groups.
+beszel_agent_docker_host: ""
 
-# Where the agent reaches the Podman API (DOCKER_HOST). The role mounts no
-# socket: attach a socket_proxy instance and point this at it
-# (tcp://127.0.0.1:2375), or mount the host socket through
-# beszel_agent_container_volumes.
-beszel_agent_docker_host: unix:///var/run/docker.sock
+# Groups added to the agent's own: the socket proxy's group, or video for a
+# GPU's /dev/dri/card* node
+beszel_agent_supplementary_groups: []
 
-# Lets the agent open perf events, which intel_gpu_top needs on i915 GPUs
-beszel_agent_perf_events: false
+# Ambient capabilities, e.g. CAP_PERFMON for intel_gpu_top on i915 GPUs, or
+# CAP_SYS_RAWIO and CAP_SYS_ADMIN for S.M.A.R.T.
+beszel_agent_capabilities: []
+
+# Host packages the agent's collectors need, e.g. igt-gpu-tools (intel_gpu_top)
+beszel_agent_packages: []
+
+# Nameservers for the agent alone, bound over its /etc/resolv.conf, like a
+# container's DNS=. Empty uses the host's resolver.
+beszel_agent_dns: []
+
+# Lets read-only hub users see service logs too; false hides them
+beszel_agent_service_logs: true

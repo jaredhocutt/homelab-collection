@@ -33,6 +33,24 @@
   loop:
     - "{{ socket_proxy_name }}.container"
 
+- name: Remove the socket directory
+  when: socket_proxy_network_mode == 'socket'
+  block:
+    - name: Remove the socket directory and its tmpfiles config
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      become: true
+      loop:
+        - "{{ socket_proxy_socket_tmpfiles }}"
+        - "{{ socket_proxy_socket_dir }}"
+
+    - name: Remove the socket group
+      ansible.builtin.group:
+        name: "{{ socket_proxy_socket_group }}"
+        state: absent
+      become: true
+
 - name: Destroy volumes
   ansible.builtin.include_role:
     name: jaredhocutt.homelab.podman

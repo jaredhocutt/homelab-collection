@@ -4,57 +4,28 @@
   ansible.builtin.systemd:
     name: "{{ item }}"
     state: stopped
+    enabled: false
   become: true
   failed_when: false
   loop:
     - "{{ beszel_agent_name }}.service"
 
-- name: Destroy containers
-  containers.podman.podman_container:
-    name: "{{ item }}"
-    state: absent
-  become: true
-  loop:
-    - "{{ beszel_agent_name }}"
-
-- name: Destroy secrets
-  containers.podman.podman_secret:
-    name: "{{ item.key }}"
-    state: absent
-  become: true
-  no_log: true
-  loop: "{{ beszel_agent_secrets_combined | dict2items }}"
-
-- name: Cleanup quadlet files
+- name: Remove systemd service file
   ansible.builtin.file:
-    path: /etc/containers/systemd/{{ item }}
+    path: "{{ beszel_agent_unit_path }}"
     state: absent
   become: true
-  loop:
-    - "{{ beszel_agent_name }}.container"
 
-- name: Remove SELinux policy
-  ansible.builtin.command: semodule --remove {{ beszel_agent_selinux_module }}
-  register: beszel_agent_selinux_remove
-  changed_when: beszel_agent_selinux_remove.rc == 0
-  failed_when: false
-  become: true
-
-- name: Cleanup perf events files
+- name: Remove beszel-agent files
   ansible.builtin.file:
     path: "{{ item }}"
     state: absent
   become: true
   loop:
-    - "{{ beszel_agent_seccomp_profile }}"
-    - "{{ beszel_agent_selinux_policy }}"
-
-- name: Destroy volumes
-  ansible.builtin.include_role:
-    name: jaredhocutt.homelab.podman
-    tasks_from: destroy_volumes
-  vars:
-    podman_destroy_volumes: "{{ beszel_agent_volumes_combined | map(attribute='name') | list }}"
+    - "{{ beszel_agent_config_dir }}"
+    - "{{ beszel_agent_bin_path }}"
+    - /var/lib/{{ beszel_agent_name }}
+    - /var/lib/private/{{ beszel_agent_name }}
 
 - name: Reload systemd daemon
   ansible.builtin.systemd:

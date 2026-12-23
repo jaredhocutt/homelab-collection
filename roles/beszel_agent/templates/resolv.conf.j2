@@ -1,0 +1,5 @@
+# {{ ansible_managed }}
+# The agent's /etc/resolv.conf, bound in by its unit
+{% for nameserver in beszel_agent_dns %}
+nameserver {{ nameserver }}
+{% endfor %}

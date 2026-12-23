@@ -1,124 +1,152 @@
 ---
 # tasks file for jaredhocutt.homelab.beszel_agent
 
-- name: Pull container images
-  containers.podman.podman_image:
-    name: "{{ item.image }}:{{ item.image_tag }}"
+- name: Get latest release version
+  when: beszel_agent_version == "latest"
+  block:
+    - name: Query GitHub API for latest release
+      ansible.builtin.uri:
+        url: "https://api.github.com/repos/{{ beszel_agent_github_repo }}/releases/latest"
+        return_content: true
+      register: _beszel_agent_latest_github_release
+      check_mode: false
+
+    - name: Set version from latest release
+      ansible.builtin.set_fact:
+        beszel_agent_version: "{{ _beszel_agent_latest_github_release.json.tag_name }}"
+
+- name: Install packages
+  ansible.builtin.dnf:
+    name: "{{ beszel_agent_packages }}"
     state: present
   become: true
-  loop:
-    - image: "{{ beszel_agent_image }}"
-      image_tag: "{{ beszel_agent_image_tag }}"
+  when: beszel_agent_packages | length > 0
 
-- name: Create volumes
-  containers.podman.podman_volume:
-    name: "{{ item.name }}"
-    quadlet_options: "{{ item.options | default(omit) }}"
-    quadlet_file_mode: "0600"
-    state: quadlet
+- name: Check if beszel-agent is already installed
+  ansible.builtin.stat:
+    path: "{{ beszel_agent_bin_path }}"
+  register: _beszel_agent_stat_bin_path
+
+# Prints "beszel-agent 0.21.2"
+- name: Get installed beszel-agent version
+  when: _beszel_agent_stat_bin_path.stat.exists
+  ansible.builtin.command:
+    cmd: "{{ beszel_agent_bin_path }} --version"
+  register: _beszel_agent_installed_version_output
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Parse installed version
+  when: _beszel_agent_stat_bin_path.stat.exists and _beszel_agent_installed_version_output.rc == 0
+  ansible.builtin.set_fact:
+    beszel_agent_installed_version: "v{{ _beszel_agent_installed_version_output.stdout | regex_search('[0-9]+\\.[0-9]+\\.[0-9]+') }}"
+
+- name: Display version information
+  ansible.builtin.debug:
+    msg: >-
+      Installed: {{ beszel_agent_installed_version }},
+      Target: {{ beszel_agent_version }}
+
+# The download runs in check mode too, so a check run shows the binary change
+- name: Install or upgrade beszel-agent
+  when: beszel_agent_installed_version != beszel_agent_version
+  block:
+    - name: Create temporary directory for download
+      ansible.builtin.tempfile:
+        state: directory
+        suffix: beszel-agent
+      register: _beszel_agent_temp_dir
+      check_mode: false
+
+    - name: Download beszel-agent release
+      ansible.builtin.get_url:
+        url: "{{ beszel_agent_download_url }}"
+        dest: "{{ _beszel_agent_temp_dir.path }}/beszel-agent.tar.gz"
+        checksum: sha256:{{ beszel_agent_checksums_url }}
+        mode: "0644"
+      check_mode: false
+
+    - name: Extract beszel-agent binary
+      ansible.builtin.unarchive:
+        src: "{{ _beszel_agent_temp_dir.path }}/beszel-agent.tar.gz"
+        dest: "{{ _beszel_agent_temp_dir.path }}"
+        include:
+          - beszel-agent
+        remote_src: true
+      check_mode: false
+
+    - name: Install beszel-agent binary
+      ansible.builtin.copy:
+        src: "{{ _beszel_agent_temp_dir.path }}/beszel-agent"
+        dest: "{{ beszel_agent_bin_path }}"
+        owner: root
+        group: root
+        mode: "0755"
+        remote_src: true
+      notify: Restart {{ beszel_agent_name }}
+      become: true
+
+  always:
+    - name: Clean up temporary directory
+      ansible.builtin.file:
+        path: "{{ _beszel_agent_temp_dir.path }}"
+        state: absent
+      check_mode: false
+      when: _beszel_agent_temp_dir.path is defined
+
+- name: Create config directory
+  ansible.builtin.file:
+    path: "{{ beszel_agent_config_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0700"
   become: true
-  loop: "{{ beszel_agent_volumes_combined }}"
-  loop_control:
-    label: "{{ item.name }}"
 
-- name: Create secrets
-  containers.podman.podman_secret:
-    name: "{{ item.key }}"
-    data: "{{ item.value }}"
-    state: present
+# The unit passes it to the agent as a credential, so it stays root-only here
+- name: Create token file
+  ansible.builtin.copy:
+    content: "{{ beszel_agent_token }}"
+    dest: "{{ beszel_agent_config_dir }}/token"
+    owner: root
+    group: root
+    mode: "0600"
   notify: Restart {{ beszel_agent_name }}
   become: true
   no_log: true
-  loop: "{{ beszel_agent_secrets_combined | dict2items }}"
 
-- name: Find the default seccomp profile
-  ansible.builtin.command:
-    argv:
-      - podman
-      - info
-      - --format
-      - json
-  register: beszel_agent_podman_info
-  changed_when: false
-  check_mode: false
-  become: true
-  when: beszel_agent_perf_events
-
-- name: Read the default seccomp profile
-  ansible.builtin.slurp:
-    src: "{{ (beszel_agent_podman_info.stdout | from_json).host.security.seccompProfilePath }}"
-  register: beszel_agent_seccomp_default_file
-  become: true
-  when: beszel_agent_perf_events
-
-- name: Create seccomp profile
+- name: Create resolv.conf
   ansible.builtin.template:
-    src: seccomp.json.j2
-    dest: "{{ beszel_agent_seccomp_profile }}"
+    src: resolv.conf.j2
+    dest: "{{ beszel_agent_config_dir }}/resolv.conf"
     owner: root
     group: root
     mode: "0644"
-  vars:
-    beszel_agent_seccomp_default: "{{ beszel_agent_seccomp_default_file.content | b64decode | from_json }}"
   notify: Restart {{ beszel_agent_name }}
   become: true
-  when: beszel_agent_perf_events
+  when: beszel_agent_dns | length > 0
 
-# A container type built from the udica templates that container-selinux ships
-- name: Create SELinux policy
+- name: Remove resolv.conf
+  ansible.builtin.file:
+    path: "{{ beszel_agent_config_dir }}/resolv.conf"
+    state: absent
+  notify: Restart {{ beszel_agent_name }}
+  become: true
+  when: beszel_agent_dns | length == 0
+
+# Before the unit is written: the container's quadlet generates a unit of the
+# same name, and its fingerprint keeps the system's history on the hub
+- name: Move from the container agent
+  ansible.builtin.include_tasks: migrate_container.yml
+
+- name: Create systemd service file
   ansible.builtin.template:
-    src: selinux.cil.j2
-    dest: "{{ beszel_agent_selinux_policy }}"
+    src: beszel-agent.service.j2
+    dest: "{{ beszel_agent_unit_path }}"
     owner: root
     group: root
     mode: "0644"
-  register: beszel_agent_selinux_policy_file
-  become: true
-  when: beszel_agent_perf_events
-
-- name: List SELinux modules
-  ansible.builtin.command: semodule --list-modules
-  register: beszel_agent_selinux_modules
-  changed_when: false
-  check_mode: false
-  become: true
-  when: beszel_agent_perf_events
-
-- name: Install SELinux policy
-  ansible.builtin.command: >-
-    semodule --install {{ beszel_agent_selinux_policy }}
-    /usr/share/udica/templates/base_container.cil
-    /usr/share/udica/templates/net_container.cil
-  changed_when: true
-  notify: Restart {{ beszel_agent_name }}
-  become: true
-  when:
-    - beszel_agent_perf_events
-    - beszel_agent_selinux_policy_file is changed
-      or beszel_agent_selinux_module not in beszel_agent_selinux_modules.stdout_lines
-
-- name: Create beszel-agent container
-  containers.podman.podman_container:
-    name: "{{ beszel_agent_name }}"
-    image: "{{ beszel_agent_image }}:{{ beszel_agent_image_tag }}"
-    # Host networking, so the agent sees the host's network interfaces
-    network: host
-    env: "{{ lookup('jaredhocutt.homelab.container_config', 'env') }}"
-    secrets: "{{ lookup('jaredhocutt.homelab.container_config', 'secrets') }}"
-    volumes: "{{ lookup('jaredhocutt.homelab.container_config', 'volumes') }}"
-    device: "{{ lookup('jaredhocutt.homelab.container_config', 'devices') }}"
-    labels: "{{ lookup('jaredhocutt.homelab.container_config', 'labels') }}"
-    quadlet_options: "{{ lookup('jaredhocutt.homelab.container_config', 'quadlet_options') }}"
-    # The health command adds some CPU, so upstream checks every 120s. The
-    # image is scratch, with no shell for CMD-SHELL.
-    healthcheck_interval: 120s
-    healthcheck_retries: 3
-    healthcheck_start_period: 10s
-    healthcheck_timeout: 5s
-    healthcheck: CMD /agent health
-    healthcheck_failure_action: kill
-    quadlet_file_mode: "0600"
-    state: quadlet
   notify: Restart {{ beszel_agent_name }}
   become: true
 
