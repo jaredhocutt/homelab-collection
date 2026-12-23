@@ -31,9 +31,10 @@
         src: "{{ quadlet_dir }}/open-webui.container"
       register: container_quadlet
 
-    - name: Assert open-webui container quadlet has the expected image, volume, and ports
+    - name: Assert open-webui container quadlet has the expected image, volume, ports, and URL
       ansible.builtin.assert:
         that:
           - "'ghcr.io/open-webui/open-webui' in (container_quadlet.content | b64decode)"
           - "'open-webui-data.volume:/app/backend/data' in (container_quadlet.content | b64decode)"
           - "'3000:8080' in (container_quadlet.content | b64decode)"
+          - "'WEBUI_URL=http://localhost:3000' in (container_quadlet.content | b64decode)"

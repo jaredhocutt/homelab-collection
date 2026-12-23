@@ -37,10 +37,11 @@
         src: "{{ quadlet_dir }}/romm.container"
       register: container_quadlet
 
-    - name: Assert romm container quadlet has the expected image, volumes, and ports
+    - name: Assert romm container quadlet has the expected image, volumes, ports, and URL
       ansible.builtin.assert:
         that:
           - "'docker.io/rommapp/romm' in (container_quadlet.content | b64decode)"
           - "'romm-resources.volume:/romm/resources' in (container_quadlet.content | b64decode)"
           - "'romm-library.volume:/romm/library:z' in (container_quadlet.content | b64decode)"
-          - "'8087:8080' in (container_quadlet.content | b64decode)"
+          - "'80:8080' in (container_quadlet.content | b64decode)"
+          - "'ROMM_BASE_URL=http://localhost' in (container_quadlet.content | b64decode)"

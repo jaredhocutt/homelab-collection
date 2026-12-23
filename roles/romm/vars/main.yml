@@ -12,6 +12,7 @@ romm_container_env_defaults:
   DB_HOST: "{{ romm_name }}-mariadb"
   DB_NAME: "{{ romm_mariadb_db_name }}"
   DB_USER: "{{ romm_mariadb_user }}"
+  ROMM_BASE_URL: "{{ romm_url }}"
 
 romm_mariadb_container_env_defaults:
   MARIADB_DATABASE: "{{ romm_mariadb_db_name }}"

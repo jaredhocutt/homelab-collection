@@ -39,3 +39,5 @@ romm_mariadb_container_volumes: []
 romm_mariadb_container_devices: []
 romm_mariadb_container_labels: {}
 romm_mariadb_container_quadlet_options: []
+
+romm_url: "{{ 'https://' ~ romm_traefik_host if romm_traefik_enable else 'http://localhost' }}"

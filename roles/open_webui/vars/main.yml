@@ -5,7 +5,8 @@
 # Environment
 ###############################################################################
 
-open_webui_container_env_defaults: {}
+open_webui_container_env_defaults:
+  WEBUI_URL: "{{ open_webui_url }}"
 
 ###############################################################################
 # Secrets

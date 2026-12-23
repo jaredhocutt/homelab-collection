@@ -25,3 +25,5 @@ open_webui_container_volumes: []
 open_webui_container_devices: []
 open_webui_container_labels: {}
 open_webui_container_quadlet_options: []
+
+open_webui_url: "{{ 'https://' ~ open_webui_traefik_host if open_webui_traefik_enable else 'http://localhost:3000' }}"
