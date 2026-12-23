@@ -40,6 +40,7 @@
           - "'ghcr.io/karakeep-app/karakeep' in (container_quadlet.content | b64decode)"
           - "'karakeep-data.volume:/data' in (container_quadlet.content | b64decode)"
           - "'3000:3000' in (container_quadlet.content | b64decode)"
+          - "'NEXTAUTH_URL=http://localhost:3000' in (container_quadlet.content | b64decode)"
 
     - name: Read browserless container quadlet contents
       ansible.builtin.slurp:

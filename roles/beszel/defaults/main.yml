@@ -26,4 +26,4 @@ beszel_container_devices: []
 beszel_container_labels: {}
 beszel_container_quadlet_options: []
 
-beszel_app_url: "{{ beszel_traefik_enable | ternary('https://' ~ beszel_traefik_host, 'http://localhost:8090') }}"
+beszel_app_url: "{{ 'https://' ~ beszel_traefik_host if beszel_traefik_enable else 'http://localhost:8090' }}"

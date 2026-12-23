@@ -37,3 +37,4 @@
           - "'docker.io/henrygd/beszel' in (container_quadlet.content | b64decode)"
           - "'beszel-data.volume:/beszel_data' in (container_quadlet.content | b64decode)"
           - "'8090:8090' in (container_quadlet.content | b64decode)"
+          - "'APP_URL=http://localhost:8090' in (container_quadlet.content | b64decode)"
