@@ -230,3 +230,37 @@
       ansible.builtin.command:
         cmd: podman exec pangolin-crowdsec crowdsec -c /etc/crowdsec/config.yaml -t
       changed_when: false
+
+    - name: Read traefik's access log
+      ansible.builtin.command:
+        cmd: podman exec pangolin-crowdsec cat /var/log/traefik/access.log
+      register: traefik_access_log
+      changed_when: false
+
+    # A 403 here would count towards CrowdSec's 403 scenarios and renew the ban
+    - name: Check that a banned client gets a 429
+      vars:
+        client_ip: "{{ (traefik_access_log.stdout_lines | last | from_json).ClientHost }}"
+      block:
+        - name: Ban the test client
+          ansible.builtin.command:
+            cmd: podman exec pangolin-crowdsec cscli decisions add --ip {{ client_ip }} --duration 10m
+          changed_when: true
+
+        - name: Wait for the bouncer to answer with 429
+          ansible.builtin.uri:
+            url: https://127.0.0.1/
+            headers:
+              Host: pangolin.pangolin.localhost
+            validate_certs: false
+            follow_redirects: none
+            status_code: 429
+          register: banned_response
+          until: banned_response is success
+          retries: 12
+          delay: 5
+      always:
+        - name: Unban the test client
+          ansible.builtin.command:
+            cmd: podman exec pangolin-crowdsec cscli decisions delete --ip {{ client_ip }}
+          changed_when: true

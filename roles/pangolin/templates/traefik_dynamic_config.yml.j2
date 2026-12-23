@@ -25,6 +25,9 @@ http:
 
     # updateMaxFailure -1 keeps serving with the cached bans while CrowdSec
     # is unreachable, instead of answering every request with 403
+    # remediationStatusCode isn't the default 403 because CrowdSec reads these
+    # answers in the access log and counts 403s, so a retrying client would
+    # keep renewing its own ban
     crowdsec:
       plugin:
         crowdsec:
@@ -32,6 +35,7 @@ http:
           crowdsecMode: stream
           updateIntervalSeconds: {{ pangolin_crowdsec_bouncer_update_interval }}
           updateMaxFailure: -1
+          remediationStatusCode: 429
           crowdsecLapiScheme: http
           crowdsecLapiHost: {{ pangolin_name }}-crowdsec:8080
           crowdsecLapiKeyFile: /run/secrets/crowdsec_bouncer_key
