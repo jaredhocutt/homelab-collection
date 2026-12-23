@@ -9,6 +9,9 @@
     immich_volume_data_options:
       - User=2201
       - Group=2201
+    # The instance keeps volumes on overlayfs, which the postgres image refuses
+    immich_postgres_container_env:
+      IGNORE_DATABASE_FSTYPE: "true"
     # Stand-ins for the iGPU, which the instance lacks; the machine learning one
     # covers a sidecar's container= lookup
     immich_container_devices:
