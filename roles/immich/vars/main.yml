@@ -13,7 +13,7 @@ immich_container_env_defaults:
   DB_DATABASE_NAME: "{{ immich_postgres_db_name }}"
   DB_USERNAME: "{{ immich_postgres_user }}"
   REDIS_HOSTNAME: "{{ immich_name }}-redis"
-  IMMICH_MACHINE_LEARNING_URL: http://{{ immich_name }}-machine-learning:3003
+  IMMICH_CONFIG_MACHINE_LEARNING_URLS: http://{{ immich_name }}-machine-learning:3003
 
 immich_machine_learning_container_env_defaults:
   MACHINE_LEARNING_MODEL_REVISION: v2
