@@ -1,0 +1,46 @@
+---
+- name: Converge
+  hosts: all
+  gather_facts: false
+  vars:
+    qbittorrent_traefik_enable: false
+    qbittorrent_vpn_enable: true
+    # A VPN endpoint that never answers (TEST-NET-1), so verify.yml can check
+    # that nothing gets out without the tunnel. The keys are placeholder text.
+    qbittorrent_gluetun_container_env:
+      VPN_SERVICE_PROVIDER: custom
+      VPN_TYPE: wireguard
+      WIREGUARD_ENDPOINT_IP: 192.0.2.1
+      WIREGUARD_ENDPOINT_PORT: "51820"
+      WIREGUARD_PUBLIC_KEY: bW9sZWN1bGUtcGxhY2Vob2xkZXItcHVibGljLS1rZXk=
+      WIREGUARD_ADDRESSES: 10.64.0.2/32
+    qbittorrent_gluetun_secrets:
+      qbittorrent_gluetun_wireguard_private_key: bW9sZWN1bGUtcGxhY2Vob2xkZXItcHJpdmF0ZS1rZXk=
+    qbittorrent_gluetun_container_secrets:
+      - qbittorrent_gluetun_wireguard_private_key,type=env,target=WIREGUARD_PRIVATE_KEY
+    # gluetun can't become healthy without a tunnel, so don't wait for it or
+    # kill it. Quadlet uses the last value of a repeated key.
+    qbittorrent_gluetun_container_quadlet_options:
+      - Notify=false
+      - HealthOnFailure=none
+    # Local stand-ins for the NFS media share and the local folder for active
+    # downloads the inventory mounts
+    qbittorrent_volumes:
+      - name: molecule-data
+      - name: molecule-incomplete
+    qbittorrent_container_volumes:
+      - molecule-data.volume:/mnt/data/media
+      - molecule-incomplete.volume:/mnt/incomplete
+  tasks:
+    - name: Include qbittorrent role
+      ansible.builtin.include_role:
+        name: jaredhocutt.homelab.qbittorrent
+
+    - name: Include qbittorrent role without the VPN
+      ansible.builtin.include_role:
+        name: jaredhocutt.homelab.qbittorrent
+      vars:
+        qbittorrent_name: qbittorrent-direct
+        qbittorrent_vpn_enable: false
+        qbittorrent_ports:
+          - 8081:8080

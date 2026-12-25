@@ -1,0 +1,38 @@
+---
+# defaults file for jaredhocutt.homelab.gluetun
+
+# Run one instance per app rather than sharing one: every app in an instance's
+# network namespace can reach the others' ports on localhost, and a restart of
+# gluetun restarts them all.
+gluetun_name: gluetun
+
+gluetun_image: docker.io/qmcgaw/gluetun
+# The latest stable release; gluetun's latest tag is its development branch
+gluetun_image_tag: v3
+
+gluetun_volume_data: "{{ gluetun_name }}-data"
+
+# The container that joins this instance's network namespace. When set, stopping
+# or restarting its unit does the same to gluetun. Its own quadlet needs
+# Network=container:<gluetun_name>, Requires= and After= on gluetun, and
+# WantedBy= gluetun (see the qbittorrent role).
+gluetun_app: ""
+
+# The app has no network of its own, so its published ports, its Traefik labels
+# (gluetun_container_labels) and any network it needs besides gluetun's own go
+# here. Networks are Quadlet units, e.g. app-proxy.network.
+gluetun_networks: []
+gluetun_ports: []
+
+gluetun_secrets: {}
+gluetun_volumes: []
+
+# The VPN provider's settings and credentials go here and in
+# gluetun_container_secrets, as gluetun's own variables:
+# https://github.com/qdm12/gluetun-wiki/tree/main/setup/providers
+gluetun_container_env: {}
+gluetun_container_secrets: []
+gluetun_container_volumes: []
+gluetun_container_devices: []
+gluetun_container_labels: {}
+gluetun_container_quadlet_options: []

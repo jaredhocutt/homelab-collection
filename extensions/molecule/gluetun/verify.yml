@@ -1,0 +1,75 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: false
+  vars:
+    quadlet_dir: /etc/containers/systemd
+    expected_quadlets:
+      - gluetun.network
+      - gluetun-data.volume
+      - gluetun.container
+  tasks:
+    - name: Stat each expected quadlet file
+      ansible.builtin.stat:
+        path: "{{ quadlet_dir }}/{{ item }}"
+      register: quadlet_stats
+      loop: "{{ expected_quadlets }}"
+
+    - name: Assert each quadlet file exists with the expected mode
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+          - item.stat.size > 0
+          - item.stat.mode == "0600"
+        fail_msg: "Quadlet {{ item.item }} missing or has wrong mode/size"
+      loop: "{{ quadlet_stats.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Read gluetun container quadlet contents
+      ansible.builtin.slurp:
+        src: "{{ quadlet_dir }}/gluetun.container"
+      register: container_quadlet
+
+    - name: Assert gluetun container quadlet has the expected image, network, port, and dependencies
+      ansible.builtin.assert:
+        that:
+          - "'docker.io/qmcgaw/gluetun' in (container_quadlet.content | b64decode)"
+          - "'gluetun-data.volume:/gluetun' in (container_quadlet.content | b64decode)"
+          - "(container_quadlet.content | b64decode | regex_findall('(?m)^Network=.*$')) == ['Network=gluetun.network']"
+          - "'8080:8080' in (container_quadlet.content | b64decode)"
+          - "'AddCapability=NET_ADMIN' in (container_quadlet.content | b64decode)"
+          - "'AddDevice=/dev/net/tun:/dev/net/tun' in (container_quadlet.content | b64decode)"
+          - "'HEALTH_RESTART_VPN=off' in (container_quadlet.content | b64decode)"
+          - "'Notify=healthy' in (container_quadlet.content | b64decode)"
+          - "'HealthOnFailure=kill' in (container_quadlet.content | b64decode)"
+          - "'PartOf=molecule-app.service' in (container_quadlet.content | b64decode)"
+          - "'RestartSec=5' in (container_quadlet.content | b64decode)"
+
+    # Without this, a test environment with no internet access would pass the
+    # kill switch test below
+    - name: Check that a container on the same network reaches the internet
+      ansible.builtin.command:
+        cmd: >-
+          podman run --rm --network gluetun --entrypoint nc
+          docker.io/qmcgaw/gluetun:v3 -zv -w 20 1.1.1.1 443
+      become: true
+      changed_when: false
+
+    - name: Try to reach the internet from a container in gluetun's network namespace
+      ansible.builtin.command:
+        cmd: >-
+          podman run --rm --network container:gluetun --entrypoint nc
+          docker.io/qmcgaw/gluetun:v3 -zv -w 10 1.1.1.1 443
+      become: true
+      changed_when: false
+      failed_when: false
+      register: kill_switch
+
+    # nc's exit status is 1 for any error, so check that it was the network's
+    - name: Assert the kill switch blocked it
+      ansible.builtin.assert:
+        that:
+          - kill_switch.rc == 1
+          - kill_switch.stderr is search('timed out')
+        fail_msg: "Expected no way out, got rc {{ kill_switch.rc }}: {{ kill_switch.stderr }}"

@@ -1,0 +1,144 @@
+---
+- name: Verify
+  hosts: all
+  gather_facts: false
+  vars:
+    quadlet_dir: /etc/containers/systemd
+    expected_quadlets:
+      - gluetun-qbittorrent.network
+      - gluetun-qbittorrent-data.volume
+      - qbittorrent-config.volume
+      - molecule-data.volume
+      - molecule-incomplete.volume
+      - gluetun-qbittorrent.container
+      - qbittorrent.container
+      - qbittorrent-direct.network
+      - qbittorrent-direct-config.volume
+      - qbittorrent-direct.container
+    # What each setting of qbittorrent_vpn_enable must not create
+    unexpected_quadlets:
+      - qbittorrent.network
+      - gluetun-qbittorrent-direct.container
+  tasks:
+    - name: Stat each expected quadlet file
+      ansible.builtin.stat:
+        path: "{{ quadlet_dir }}/{{ item }}"
+      register: quadlet_stats
+      loop: "{{ expected_quadlets }}"
+
+    - name: Assert each quadlet file exists with the expected mode
+      ansible.builtin.assert:
+        that:
+          - item.stat.exists
+          - item.stat.size > 0
+          - item.stat.mode == "0600"
+        fail_msg: "Quadlet {{ item.item }} missing or has wrong mode/size"
+      loop: "{{ quadlet_stats.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Stat each quadlet file that must not exist
+      ansible.builtin.stat:
+        path: "{{ quadlet_dir }}/{{ item }}"
+      register: unexpected_stats
+      loop: "{{ unexpected_quadlets }}"
+
+    - name: Assert none of them exist
+      ansible.builtin.assert:
+        that: not item.stat.exists
+        fail_msg: "Quadlet {{ item.item }} shouldn't exist"
+      loop: "{{ unexpected_stats.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Read qbittorrent container quadlet contents
+      ansible.builtin.slurp:
+        src: "{{ quadlet_dir }}/qbittorrent.container"
+      register: container_quadlet
+
+    - name: Assert qbittorrent container quadlet has the expected image, volumes, network, and dependencies
+      ansible.builtin.assert:
+        that:
+          - "'lscr.io/linuxserver/qbittorrent' in (container_quadlet.content | b64decode)"
+          - "'qbittorrent-config.volume:/config' in (container_quadlet.content | b64decode)"
+          - "'molecule-data.volume:/mnt/data/media' in (container_quadlet.content | b64decode)"
+          - "'molecule-incomplete.volume:/mnt/incomplete' in (container_quadlet.content | b64decode)"
+          - "(container_quadlet.content | b64decode | regex_findall('(?m)^Network=.*$')) == ['Network=container:gluetun-qbittorrent']"
+          - "'PublishPort=' not in (container_quadlet.content | b64decode)"
+          - "'Requires=gluetun-qbittorrent.service' in (container_quadlet.content | b64decode)"
+          - "'After=gluetun-qbittorrent.service' in (container_quadlet.content | b64decode)"
+          - "'WantedBy=gluetun-qbittorrent.service' in (container_quadlet.content | b64decode)"
+          - "'StopTimeout=60' in (container_quadlet.content | b64decode)"
+          - "'HealthOnFailure=kill' in (container_quadlet.content | b64decode)"
+
+    - name: Read gluetun container quadlet contents
+      ansible.builtin.slurp:
+        src: "{{ quadlet_dir }}/gluetun-qbittorrent.container"
+      register: gluetun_quadlet
+
+    - name: Assert gluetun container quadlet has the expected image, network, port, and dependencies
+      ansible.builtin.assert:
+        that:
+          - "'docker.io/qmcgaw/gluetun' in (gluetun_quadlet.content | b64decode)"
+          - "'gluetun-qbittorrent-data.volume:/gluetun' in (gluetun_quadlet.content | b64decode)"
+          - "'Network=gluetun-qbittorrent.network' in (gluetun_quadlet.content | b64decode)"
+          - "'8080:8080' in (gluetun_quadlet.content | b64decode)"
+          - "'AddCapability=NET_ADMIN' in (gluetun_quadlet.content | b64decode)"
+          - "'AddDevice=/dev/net/tun:/dev/net/tun' in (gluetun_quadlet.content | b64decode)"
+          - "'HEALTH_RESTART_VPN=off' in (gluetun_quadlet.content | b64decode)"
+          - "'Notify=healthy' in (gluetun_quadlet.content | b64decode)"
+          - "'HealthOnFailure=kill' in (gluetun_quadlet.content | b64decode)"
+          - "'PartOf=qbittorrent.service' in (gluetun_quadlet.content | b64decode)"
+          - "'RestartSec=5' in (gluetun_quadlet.content | b64decode)"
+
+    - name: Read the container quadlet contents of the instance without the VPN
+      ansible.builtin.slurp:
+        src: "{{ quadlet_dir }}/qbittorrent-direct.container"
+      register: direct_quadlet
+
+    - name: Assert it has its own network and port, and no dependency on gluetun
+      ansible.builtin.assert:
+        that:
+          - "(direct_quadlet.content | b64decode | regex_findall('(?m)^Network=.*$')) == ['Network=qbittorrent-direct.network']"
+          - "'8081:8080' in (direct_quadlet.content | b64decode)"
+          - "'gluetun' not in (direct_quadlet.content | b64decode)"
+
+    - name: Wait for the web UI on the port published by gluetun, and on the other instance's own
+      ansible.builtin.uri:
+        url: http://localhost:{{ item }}/
+        # qBittorrent refuses a Host header with a port other than its own
+        headers:
+          Host: localhost:8080
+      register: web_ui
+      until: web_ui.status == 200
+      retries: 30
+      delay: 2
+      loop: [8080, 8081]
+
+    # Without this, a test environment with no internet access would pass the
+    # kill switch test below
+    - name: Check that the instance without the VPN reaches the internet
+      ansible.builtin.command:
+        cmd: >-
+          podman exec qbittorrent-direct curl
+          --silent --show-error --output /dev/null --max-time 20 https://1.1.1.1/
+      become: true
+      changed_when: false
+
+    - name: Try to reach the internet from qbittorrent with the VPN down
+      ansible.builtin.command:
+        cmd: >-
+          podman exec qbittorrent curl
+          --silent --show-error --output /dev/null --max-time 10 https://1.1.1.1/
+      become: true
+      changed_when: false
+      failed_when: false
+      register: kill_switch
+
+    # curl's own network errors (7 can't connect, 28 timeout), so that a failure
+    # to run curl at all doesn't pass
+    - name: Assert the kill switch blocked it
+      ansible.builtin.assert:
+        that:
+          - kill_switch.rc in [7, 28]
+        fail_msg: "Expected no way out, got rc {{ kill_switch.rc }}: {{ kill_switch.stderr }}"

@@ -1,0 +1,71 @@
+---
+
+- name: Stop services
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: stopped
+  become: true
+  failed_when: false
+  loop:
+    - "{{ qbittorrent_name }}.service"
+    - "{{ qbittorrent_name }}-network.service"
+
+- name: Destroy containers
+  containers.podman.podman_container:
+    name: "{{ item }}"
+    state: absent
+  become: true
+  loop:
+    - "{{ qbittorrent_name }}"
+
+- name: Destroy gluetun
+  ansible.builtin.import_role:
+    name: jaredhocutt.homelab.gluetun
+    tasks_from: destroy
+  vars:
+    gluetun_name: "{{ qbittorrent_gluetun_name }}"
+    gluetun_secrets: "{{ qbittorrent_gluetun_secrets }}"
+  when: qbittorrent_vpn_enable
+
+- name: Destroy secrets
+  containers.podman.podman_secret:
+    name: "{{ item.key }}"
+    state: absent
+  become: true
+  no_log: true
+  loop: "{{ qbittorrent_secrets_combined | dict2items }}"
+
+- name: Detach traefik from proxy network
+  ansible.builtin.include_role:
+    name: jaredhocutt.homelab.traefik
+    tasks_from: detach
+  vars:
+    traefik_attach_network: "{{ qbittorrent_traefik_network }}"
+  when: qbittorrent_traefik_enable
+
+- name: Destroy network
+  containers.podman.podman_network:
+    name: "{{ qbittorrent_name }}"
+    state: absent
+  become: true
+
+- name: Cleanup quadlet files
+  ansible.builtin.file:
+    path: /etc/containers/systemd/{{ item }}
+    state: absent
+  become: true
+  loop:
+    - "{{ qbittorrent_name }}.container"
+    - "{{ qbittorrent_name }}.network"
+
+- name: Destroy volumes
+  ansible.builtin.include_role:
+    name: jaredhocutt.homelab.podman
+    tasks_from: destroy_volumes
+  vars:
+    podman_destroy_volumes: "{{ qbittorrent_volumes_combined | map(attribute='name') | list }}"
+
+- name: Reload systemd daemon
+  ansible.builtin.systemd:
+    daemon_reload: true
+  become: true

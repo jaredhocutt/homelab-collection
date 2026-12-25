@@ -1,0 +1,30 @@
+---
+- name: Converge
+  hosts: all
+  gather_facts: false
+  vars:
+    gluetun_app: molecule-app
+    gluetun_ports:
+      - 8080:8080
+    # A VPN endpoint that never answers (TEST-NET-1), so verify.yml can check
+    # that nothing gets out without the tunnel. The keys are placeholder text.
+    gluetun_container_env:
+      VPN_SERVICE_PROVIDER: custom
+      VPN_TYPE: wireguard
+      WIREGUARD_ENDPOINT_IP: 192.0.2.1
+      WIREGUARD_ENDPOINT_PORT: "51820"
+      WIREGUARD_PUBLIC_KEY: bW9sZWN1bGUtcGxhY2Vob2xkZXItcHVibGljLS1rZXk=
+      WIREGUARD_ADDRESSES: 10.64.0.2/32
+    gluetun_secrets:
+      gluetun_wireguard_private_key: bW9sZWN1bGUtcGxhY2Vob2xkZXItcHJpdmF0ZS1rZXk=
+    gluetun_container_secrets:
+      - gluetun_wireguard_private_key,type=env,target=WIREGUARD_PRIVATE_KEY
+    # gluetun can't become healthy without a tunnel, so don't wait for it or
+    # kill it. Quadlet uses the last value of a repeated key.
+    gluetun_container_quadlet_options:
+      - Notify=false
+      - HealthOnFailure=none
+  tasks:
+    - name: Include gluetun role
+      ansible.builtin.include_role:
+        name: jaredhocutt.homelab.gluetun

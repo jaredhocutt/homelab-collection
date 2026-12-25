@@ -1,0 +1,72 @@
+---
+# vars file for jaredhocutt.homelab.gluetun
+
+###############################################################################
+# Environment
+###############################################################################
+
+gluetun_container_env_defaults:
+  # By default gluetun reconnects a dead tunnel inside the running container,
+  # after which an app can stop listening on its forwarded port until it
+  # restarts (https://github.com/passteque/gluetun/issues/1407). With this off,
+  # the healthcheck fails instead and systemd restarts gluetun and the app.
+  HEALTH_RESTART_VPN: "off"
+
+###############################################################################
+# Secrets
+###############################################################################
+
+gluetun_secrets_defaults: {}
+
+gluetun_secrets_combined: >-
+  {{ gluetun_secrets_defaults
+  | combine(gluetun_secrets, recursive=True) }}
+
+gluetun_container_secrets_defaults: []
+
+###############################################################################
+# Volumes
+###############################################################################
+
+gluetun_volumes_defaults:
+  - name: "{{ gluetun_volume_data }}"
+    options: "{{ gluetun_volume_data_options | default(omit) }}"
+
+gluetun_volumes_combined: >-
+  {{ gluetun_volumes_defaults
+  + gluetun_volumes }}
+
+gluetun_container_volumes_defaults:
+  - "{{ gluetun_volume_data }}.volume:/gluetun"
+
+###############################################################################
+# Devices
+###############################################################################
+
+# The VPN tunnel interface
+gluetun_container_devices_defaults:
+  - /dev/net/tun:/dev/net/tun
+
+###############################################################################
+# Container Labels
+###############################################################################
+
+gluetun_container_labels_defaults: {}
+
+###############################################################################
+# Quadlet Options
+###############################################################################
+
+# gluetun exits at once on a setting it rejects. At systemd's default 100ms
+# between restarts it hits the start limit and stays down.
+gluetun_quadlet_options_restart:
+  - |
+    [Service]
+    RestartSec=5
+gluetun_quadlet_options_app:
+  - |
+    [Unit]
+    PartOf={{ gluetun_app }}.service
+gluetun_container_quadlet_options_defaults: >-
+  {{ gluetun_quadlet_options_restart
+  + (gluetun_quadlet_options_app if gluetun_app else []) }}

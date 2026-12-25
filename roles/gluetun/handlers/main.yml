@@ -1,0 +1,10 @@
+---
+# handlers file for jaredhocutt.homelab.gluetun
+
+- name: Restart {{ gluetun_name }}
+  ansible.builtin.systemd:
+    name: "{{ gluetun_name }}.service"
+    state: restarted
+    enabled: true
+    daemon_reload: true
+  become: true

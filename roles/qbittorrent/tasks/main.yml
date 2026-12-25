@@ -1,0 +1,101 @@
+---
+# tasks file for jaredhocutt.homelab.qbittorrent
+
+- name: Pull container images
+  containers.podman.podman_image:
+    name: "{{ item.image }}:{{ item.image_tag }}"
+    state: present
+  become: true
+  loop:
+    - image: "{{ qbittorrent_image }}"
+      image_tag: "{{ qbittorrent_image_tag }}"
+
+- name: Create network
+  containers.podman.podman_network:
+    name: "{{ qbittorrent_name }}"
+    driver: bridge
+    disable_dns: false
+    opt:
+      isolate: "true"
+    quadlet_file_mode: "0600"
+    state: quadlet
+  become: true
+  when: not qbittorrent_vpn_enable
+
+- name: Attach traefik to proxy network
+  ansible.builtin.include_role:
+    name: jaredhocutt.homelab.traefik
+    tasks_from: attach
+  vars:
+    traefik_attach_network: "{{ qbittorrent_traefik_network }}"
+  when: qbittorrent_traefik_enable
+
+# Imported rather than included, so that a play importing this role also loads
+# gluetun's defaults, as it does for every other role it deploys
+- name: Install gluetun
+  ansible.builtin.import_role:
+    name: jaredhocutt.homelab.gluetun
+  vars:
+    gluetun_name: "{{ qbittorrent_gluetun_name }}"
+    gluetun_app: "{{ qbittorrent_name }}"
+    gluetun_networks: "{{ [qbittorrent_traefik_network ~ '.network'] if qbittorrent_traefik_enable else [] }}"
+    gluetun_ports: "{{ [] if qbittorrent_traefik_enable else qbittorrent_ports }}"
+    gluetun_secrets: "{{ qbittorrent_gluetun_secrets }}"
+    gluetun_container_env: "{{ qbittorrent_gluetun_container_env }}"
+    gluetun_container_secrets: "{{ qbittorrent_gluetun_container_secrets }}"
+    gluetun_container_labels: "{{ qbittorrent_container_labels_traefik | combine(qbittorrent_gluetun_container_labels) }}"
+    gluetun_container_quadlet_options: "{{ qbittorrent_gluetun_container_quadlet_options }}"
+  when: qbittorrent_vpn_enable
+
+- name: Create volumes
+  containers.podman.podman_volume:
+    name: "{{ item.name }}"
+    quadlet_options: "{{ item.options | default(omit) }}"
+    quadlet_file_mode: "0600"
+    state: quadlet
+  become: true
+  loop: "{{ qbittorrent_volumes_combined }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Create secrets
+  containers.podman.podman_secret:
+    name: "{{ item.key }}"
+    data: "{{ item.value }}"
+    state: present
+  notify: Restart {{ qbittorrent_name }}
+  become: true
+  no_log: true
+  loop: "{{ qbittorrent_secrets_combined | dict2items }}"
+
+- name: Create qbittorrent container
+  containers.podman.podman_container:
+    name: "{{ qbittorrent_name }}"
+    image: "{{ qbittorrent_image }}:{{ qbittorrent_image_tag }}"
+    network: >-
+      {{ ['container:' ~ qbittorrent_gluetun_name] if qbittorrent_vpn_enable
+      else [qbittorrent_name ~ '.network']
+      + ([qbittorrent_traefik_network ~ '.network'] if qbittorrent_traefik_enable else []) }}
+    env: "{{ lookup('jaredhocutt.homelab.container_config', 'env') }}"
+    secrets: "{{ lookup('jaredhocutt.homelab.container_config', 'secrets') }}"
+    volumes: "{{ lookup('jaredhocutt.homelab.container_config', 'volumes') }}"
+    device: "{{ lookup('jaredhocutt.homelab.container_config', 'devices') }}"
+    labels: "{{ lookup('jaredhocutt.homelab.container_config', 'labels') }}"
+    quadlet_options: "{{ lookup('jaredhocutt.homelab.container_config', 'quadlet_options') }}"
+    publish: "{{ omit if qbittorrent_vpn_enable or qbittorrent_traefik_enable else qbittorrent_ports }}"
+    # Saving the state of many torrents can take longer than the default 10s
+    stop_timeout: 60
+    healthcheck_interval: 30s
+    healthcheck_retries: 3
+    healthcheck_start_period: 60s
+    healthcheck_timeout: 10s
+    # By IP: once the web UI's server domains are set, it refuses localhost
+    healthcheck: CMD-SHELL curl -f http://127.0.0.1:8080/ || exit 1
+    healthcheck_failure_action: kill
+    quadlet_file_mode: "0600"
+    state: quadlet
+  notify: Restart {{ qbittorrent_name }}
+  become: true
+
+- name: Flush handlers
+  ansible.builtin.meta: flush_handlers

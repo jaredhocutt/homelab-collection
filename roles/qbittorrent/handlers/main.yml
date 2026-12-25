@@ -1,0 +1,10 @@
+---
+# handlers file for jaredhocutt.homelab.qbittorrent
+
+- name: Restart {{ qbittorrent_name }}
+  ansible.builtin.systemd:
+    name: "{{ qbittorrent_name }}.service"
+    state: restarted
+    enabled: true
+    daemon_reload: true
+  become: true

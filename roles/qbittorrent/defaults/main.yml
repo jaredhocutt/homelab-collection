@@ -1,0 +1,44 @@
+---
+# defaults file for jaredhocutt.homelab.qbittorrent
+
+qbittorrent_name: qbittorrent
+
+qbittorrent_image: lscr.io/linuxserver/qbittorrent
+qbittorrent_image_tag: latest
+
+qbittorrent_volume_config: "{{ qbittorrent_name }}-config"
+
+qbittorrent_traefik_enable: true
+qbittorrent_traefik_host: "{{ qbittorrent_name }}.{{ common_traefik_domain }}"
+qbittorrent_traefik_network: "{{ qbittorrent_name }}-proxy"
+qbittorrent_traefik_auth: false
+qbittorrent_traefik_noauth_paths: []
+qbittorrent_ports:
+  - 8080:8080
+
+# Run qBittorrent in the network namespace of its own gluetun instance, so its
+# traffic can only leave through the VPN. Off, it connects directly, from the
+# host's own public IP. Changing this on a deployed host doesn't remove what
+# only the previous setting used (the gluetun instance, or qBittorrent's own
+# network).
+qbittorrent_vpn_enable: false
+
+qbittorrent_secrets: {}
+qbittorrent_volumes: []
+
+qbittorrent_container_env: {}
+qbittorrent_container_secrets: []
+qbittorrent_container_volumes: []
+qbittorrent_container_devices: []
+qbittorrent_container_labels: {}
+qbittorrent_container_quadlet_options: []
+
+# Passed to the gluetun role when qbittorrent_vpn_enable is set. The VPN
+# provider's settings and credentials go here, as gluetun's own variables:
+# https://github.com/qdm12/gluetun-wiki/tree/main/setup/providers
+qbittorrent_gluetun_name: "gluetun-{{ qbittorrent_name }}"
+qbittorrent_gluetun_secrets: {}
+qbittorrent_gluetun_container_env: {}
+qbittorrent_gluetun_container_secrets: []
+qbittorrent_gluetun_container_labels: {}
+qbittorrent_gluetun_container_quadlet_options: []

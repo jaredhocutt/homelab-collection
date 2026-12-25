@@ -1,0 +1,73 @@
+---
+# vars file for jaredhocutt.homelab.qbittorrent
+
+# With qbittorrent_vpn_enable, qBittorrent has no network of its own: it joins
+# gluetun's network namespace, so gluetun's firewall is the only way out. That
+# puts everything network-related (the proxy network, the published ports and the
+# Traefik labels) on the gluetun container instead (tasks/main.yml).
+
+###############################################################################
+# Environment
+###############################################################################
+
+qbittorrent_container_env_defaults:
+  WEBUI_PORT: "8080"
+
+###############################################################################
+# Secrets
+###############################################################################
+
+qbittorrent_secrets_defaults: {}
+
+qbittorrent_secrets_combined: >-
+  {{ qbittorrent_secrets_defaults
+  | combine(qbittorrent_secrets, recursive=True) }}
+
+qbittorrent_container_secrets_defaults: []
+
+###############################################################################
+# Volumes
+###############################################################################
+
+qbittorrent_volumes_defaults:
+  - name: "{{ qbittorrent_volume_config }}"
+    options: "{{ qbittorrent_volume_config_options | default(omit) }}"
+
+qbittorrent_volumes_combined: >-
+  {{ qbittorrent_volumes_defaults
+  + qbittorrent_volumes }}
+
+qbittorrent_container_volumes_defaults:
+  - "{{ qbittorrent_volume_config }}.volume:/config"
+
+###############################################################################
+# Devices
+###############################################################################
+
+qbittorrent_container_devices_defaults: []
+
+###############################################################################
+# Container Labels
+###############################################################################
+
+qbittorrent_container_labels_traefik: >
+  {{ qbittorrent_traefik_enable
+  | ternary(lookup('jaredhocutt.homelab.traefik_labels', qbittorrent_name, qbittorrent_traefik_host, '8080',
+      network=qbittorrent_traefik_network,
+      auth=qbittorrent_traefik_auth, noauth_paths=qbittorrent_traefik_noauth_paths), {}) }}
+qbittorrent_container_labels_defaults: "{{ {} if qbittorrent_vpn_enable else qbittorrent_container_labels_traefik }}"
+
+###############################################################################
+# Quadlet Options
+###############################################################################
+
+# WantedBy= starts qBittorrent when gluetun only comes up on a later try (a boot
+# while the VPN is unreachable), after its own first start has already failed
+qbittorrent_quadlet_options_depends_vpn:
+  - |
+    [Unit]
+    Requires={{ qbittorrent_gluetun_name }}.service
+    After={{ qbittorrent_gluetun_name }}.service
+    [Install]
+    WantedBy={{ qbittorrent_gluetun_name }}.service
+qbittorrent_container_quadlet_options_defaults: "{{ qbittorrent_quadlet_options_depends_vpn if qbittorrent_vpn_enable else [] }}"
