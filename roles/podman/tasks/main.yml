@@ -9,6 +9,15 @@
     state: present
   become: true
 
+- name: Raise the inotify instance limit
+  ansible.posix.sysctl:
+    name: fs.inotify.max_user_instances
+    value: "{{ podman_inotify_max_user_instances }}"
+    sysctl_file: /etc/sysctl.d/90-podman-inotify.conf
+    sysctl_set: true
+    state: present
+  become: true
+
 - name: Enable and start podman socket
   ansible.builtin.systemd:
     name: podman.socket

@@ -16,4 +16,8 @@ podman_service_log_level: warn
 # firewall-cmd --permanent --remove-rich-rule.
 podman_firewalld_dns_source: 10.89.0.0/16
 
+# Every rootful container shares root's allowance of inotify instances, and the
+# kernel's default of 128 runs out on a host with many containers
+podman_inotify_max_user_instances: 1024
+
 podman_registries: []

@@ -31,3 +31,12 @@
       loop: "{{ rich_rules.results | product(['udp', 'tcp']) | list }}"
       loop_control:
         label: "{{ item.0.item }} {{ item.1 }}"
+
+    - name: Get the inotify instance limit
+      ansible.builtin.command: sysctl -n fs.inotify.max_user_instances
+      register: inotify_limit
+      changed_when: false
+
+    - name: Assert the inotify instance limit is raised
+      ansible.builtin.assert:
+        that: inotify_limit.stdout == '1024'
