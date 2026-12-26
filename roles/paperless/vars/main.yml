@@ -18,9 +18,15 @@ paperless_container_env_defaults:
   PAPERLESS_TIKA_GOTENBERG_ENDPOINT: http://{{ paperless_name }}-gotenberg:3000
   PAPERLESS_TIKA_ENDPOINT: http://{{ paperless_name }}-tika:9998
   PAPERLESS_URL: "{{ paperless_url }}"
+  # Setting PAPERLESS_URL limits the allowed hosts to it; the ai container
+  # connects by container name
+  PAPERLESS_ALLOWED_HOSTS: "{{ paperless_name }}"
+  PAPERLESS_ALLAUTH_TRUSTED_PROXY_COUNT: "{{ paperless_traefik_enable | ternary(1, 0) }}"
   PAPERLESS_DATE_ORDER: MDY
-  PAPERLESS_CONSUMER_POLLING: 30
+  PAPERLESS_CONSUMER_POLLING_INTERVAL: 30
   PAPERLESS_TASK_WORKERS: "{{ paperless_task_workers }}"
+  # The default is in the image, where a non-root container user can't write
+  HF_HOME: /usr/src/paperless/data/huggingface
 
 paperless_postgres_container_env_defaults:
   POSTGRES_DB: "{{ paperless_postgres_db_name }}"
@@ -32,7 +38,11 @@ paperless_gotenberg_container_env_defaults: {}
 
 paperless_tika_container_env_defaults: {}
 
-paperless_ai_container_env_defaults: {}
+paperless_ai_container_env_defaults:
+  PAPERLESS_API_URL: http://{{ paperless_name }}:8000
+  PAPERLESS_PUBLIC_URL: "{{ paperless_url }}"
+  PAPERLESS_AI_URL: "{{ paperless_ai_url }}"
+  TRUST_PROXY: "{{ paperless_traefik_enable | ternary('1', '') }}"
 
 ###############################################################################
 # Secrets

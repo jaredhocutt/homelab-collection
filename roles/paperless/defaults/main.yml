@@ -9,10 +9,11 @@ paperless_postgres_image: docker.io/library/postgres
 paperless_postgres_image_tag: "18"
 paperless_redis_image: docker.io/library/redis
 paperless_redis_image_tag: "8"
+# Upstream pins Gotenberg 8 and Tika 3, not their latest major versions
 paperless_gotenberg_image: docker.io/gotenberg/gotenberg
-paperless_gotenberg_image_tag: latest
+paperless_gotenberg_image_tag: "8"
 paperless_tika_image: docker.io/apache/tika
-paperless_tika_image_tag: latest-full
+paperless_tika_image_tag: 3.3.1.0
 paperless_ai_image: ghcr.io/clusterzx/paperless-ai
 paperless_ai_image_tag: latest
 
@@ -82,3 +83,13 @@ paperless_ai_container_quadlet_options: []
 
 paperless_url: https://{{ paperless_traefik_host }}
 paperless_task_workers: 1
+paperless_ai_url: https://{{ paperless_ai_traefik_host }}
+
+# Set to the owner of the volumes (uid:gid) when they're on a share that
+# squashes root. The volumes then also need Copy=false, or folders copied from
+# the image keep the image's owner
+paperless_container_user: ""
+
+# systemd calendar expression for exporting every document and the database to
+# the export volume; empty installs no timer
+paperless_export_on_calendar: ""

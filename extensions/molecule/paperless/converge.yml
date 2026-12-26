@@ -6,6 +6,15 @@
     paperless_traefik_enable: false
     paperless_postgres_password: test-postgres-password
     paperless_secret_key: test-secret-key
+    paperless_container_user: "2200:2200"
+    paperless_volume_data_options: &volume_owner
+      - User=2200
+      - Group=2200
+      - Copy=false
+    paperless_volume_media_options: *volume_owner
+    paperless_volume_export_options: *volume_owner
+    paperless_volume_consume_options: *volume_owner
+    paperless_export_on_calendar: "*-*-* 01:30:00"
   tasks:
     - name: Include paperless role
       ansible.builtin.include_role:

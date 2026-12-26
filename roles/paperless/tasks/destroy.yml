@@ -1,5 +1,13 @@
 ---
 
+- name: Disable export timer
+  ansible.builtin.systemd:
+    name: "{{ paperless_name }}-export.timer"
+    state: stopped
+    enabled: false
+  become: true
+  failed_when: false
+
 - name: Stop services
   ansible.builtin.systemd:
     name: "{{ item }}"
@@ -7,6 +15,7 @@
   become: true
   failed_when: false
   loop:
+    - "{{ paperless_name }}-export.service"
     - "{{ paperless_name }}.service"
     - "{{ paperless_name }}-ai.service"
     - "{{ paperless_name }}-tika.service"
@@ -63,6 +72,15 @@
     - "{{ paperless_name }}-redis.container"
     - "{{ paperless_name }}-postgres.container"
     - "{{ paperless_name }}.network"
+
+- name: Cleanup export units
+  ansible.builtin.file:
+    path: /etc/systemd/system/{{ paperless_name }}-{{ item }}
+    state: absent
+  become: true
+  loop:
+    - export.service
+    - export.timer
 
 - name: Destroy volumes
   ansible.builtin.include_role:

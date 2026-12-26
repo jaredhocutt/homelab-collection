@@ -1,0 +1,8 @@
+[Unit]
+Description=Export {{ paperless_name }} documents and database
+Requisite={{ paperless_name }}.service
+After={{ paperless_name }}.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/podman exec {{ paperless_name }} document_exporter /usr/src/paperless/export --delete --compare-json --no-progress-bar

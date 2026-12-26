@@ -1,0 +1,9 @@
+[Unit]
+Description=Export {{ paperless_name }} documents and database on a schedule
+
+[Timer]
+OnCalendar={{ paperless_export_on_calendar }}
+Persistent=true
+
+[Install]
+WantedBy=timers.target

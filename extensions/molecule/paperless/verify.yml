@@ -58,3 +58,49 @@
         that:
           - "'paperless-postgres-data.volume:/var/lib/postgresql' in (postgres_quadlet.content | b64decode)"
           - "'/var/lib/postgresql/data' not in (postgres_quadlet.content | b64decode)"
+
+    - name: Request the paperless API by container name from the ai container
+      ansible.builtin.command: >-
+        podman exec paperless-ai node -e
+        "fetch('http://paperless:8000/api/').then(r => console.log(r.status))"
+      register: ai_request
+      changed_when: false
+
+    - name: Assert paperless accepts the ai container's Host header
+      ansible.builtin.assert:
+        that: ai_request.stdout != '400'
+        fail_msg: "Paperless answered {{ ai_request.stdout }}"
+
+    - name: Write to the Hugging Face cache as the container user
+      ansible.builtin.command: podman exec paperless python3 -c
+        "import os, huggingface_hub.constants as c; os.makedirs(c.HF_XET_CACHE, exist_ok=True)"
+      changed_when: false
+
+    - name: Write to the log folder as the container user
+      ansible.builtin.command: podman exec paperless test -w /usr/src/paperless/data/log
+      changed_when: false
+
+    - name: Run the export
+      ansible.builtin.systemd:
+        name: paperless-export.service
+        state: started
+      changed_when: false
+
+    - name: Stat the export manifest
+      ansible.builtin.command: podman exec paperless stat -c %u /usr/src/paperless/export/manifest.json
+      register: export_manifest
+      changed_when: false
+
+    - name: Assert the export ran as the container user
+      ansible.builtin.assert:
+        that: export_manifest.stdout == '2200'
+
+    - name: Check the export timer
+      ansible.builtin.systemd:
+        name: paperless-export.timer
+        state: started
+      register: export_timer
+
+    - name: Assert the export timer was already running
+      ansible.builtin.assert:
+        that: export_timer is not changed
