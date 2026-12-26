@@ -63,6 +63,10 @@
     device: "{{ lookup('jaredhocutt.homelab.container_config', 'devices') }}"
     labels: "{{ lookup('jaredhocutt.homelab.container_config', 'labels') }}"
     quadlet_options: "{{ lookup('jaredhocutt.homelab.container_config', 'quadlet_options') }}"
+    # Ping monitors: the image's ping binary has the cap_net_raw file
+    # capability, so without it running ping fails with "spawn EPERM"
+    cap_add:
+      - NET_RAW
     publish: "{{ uptime_kuma_traefik_enable | ternary(omit, uptime_kuma_ports) }}"
     healthcheck_interval: 60s
     healthcheck_retries: 5

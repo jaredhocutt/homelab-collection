@@ -31,9 +31,19 @@
         src: "{{ quadlet_dir }}/uptime-kuma.container"
       register: container_quadlet
 
-    - name: Assert uptime-kuma container quadlet has the expected image, volume, and ports
+    - name: Assert uptime-kuma container quadlet has the expected image, volume, ports, and capability
       ansible.builtin.assert:
         that:
           - "'ghcr.io/louislam/uptime-kuma' in (container_quadlet.content | b64decode)"
           - "'uptime-kuma-data.volume:/app/data' in (container_quadlet.content | b64decode)"
           - "'3001:3001' in (container_quadlet.content | b64decode)"
+          - "'AddCapability=NET_RAW' in (container_quadlet.content | b64decode)"
+
+    - name: Run ping in the uptime-kuma container
+      ansible.builtin.command:
+        cmd: podman exec uptime-kuma ping -c 1 127.0.0.1
+      register: ping_result
+      changed_when: false
+      retries: 5
+      delay: 5
+      until: ping_result.rc == 0
