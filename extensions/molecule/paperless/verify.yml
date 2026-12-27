@@ -71,6 +71,18 @@
         that: ai_request.stdout != '400'
         fail_msg: "Paperless answered {{ ai_request.stdout }}"
 
+    - name: Read the time zone Paperless runs in
+      ansible.builtin.command: >-
+        podman exec paperless python3 manage.py shell -v 0 -c
+        "from django.utils import timezone; print(timezone.get_current_timezone_name())"
+      register: time_zone
+      changed_when: false
+
+    - name: Assert Paperless runs in the host's time zone setting
+      ansible.builtin.assert:
+        that: time_zone.stdout_lines[-1] == 'America/New_York'
+        fail_msg: "Paperless runs in {{ time_zone.stdout }}"
+
     - name: Write to the Hugging Face cache as the container user
       ansible.builtin.command: podman exec paperless python3 -c
         "import os, huggingface_hub.constants as c; os.makedirs(c.HF_XET_CACHE, exist_ok=True)"

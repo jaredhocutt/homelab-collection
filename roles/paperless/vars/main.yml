@@ -22,6 +22,8 @@ paperless_container_env_defaults:
   # connects by container name
   PAPERLESS_ALLOWED_HOSTS: "{{ paperless_name }}"
   PAPERLESS_ALLAUTH_TRUSTED_PROXY_COUNT: "{{ paperless_traefik_enable | ternary(1, 0) }}"
+  # Paperless ignores TZ and defaults to UTC
+  PAPERLESS_TIME_ZONE: "{{ common_timezone }}"
   PAPERLESS_DATE_ORDER: MDY
   PAPERLESS_CONSUMER_POLLING_INTERVAL: 30
   PAPERLESS_TASK_WORKERS: "{{ paperless_task_workers }}"
