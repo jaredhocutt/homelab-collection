@@ -33,11 +33,28 @@
   become: true
   failed_when: false
 
+- name: Get proxy network info
+  containers.podman.podman_network_info:
+    name: "{{ traefik_attach_network }}"
+  become: true
+  register: _traefik_detach_network_info
+  failed_when: false
+
 - name: Destroy proxy network {{ traefik_attach_network }}
   containers.podman.podman_network:
     name: "{{ traefik_attach_network }}"
     state: absent
   become: true
+
+# netavark leaves this file behind for internal networks. It turns off
+# forwarding for the bridge, so the next network to reuse the bridge name would
+# have no outbound access.
+- name: Remove leftover sysctl file for the proxy network's bridge
+  ansible.builtin.file:
+    path: /run/sysctl.d/10-netavark-{{ _traefik_detach_network_info.networks[0].network_interface }}.conf
+    state: absent
+  become: true
+  when: _traefik_detach_network_info.networks | default([]) | length > 0
 
 - name: Cleanup proxy network quadlet file
   ansible.builtin.file:

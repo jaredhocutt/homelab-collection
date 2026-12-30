@@ -9,6 +9,7 @@
       - traefik-certs.volume
       - traefik-dynamic.volume
       - traefik.container
+    proxy_bridge_sysctl_file: /run/sysctl.d/10-netavark-{{ proxy_network.networks[0].network_interface }}.conf
   tasks:
     - name: Stat each expected quadlet file
       ansible.builtin.stat:
@@ -128,6 +129,22 @@
           - "'traefik' in traefik_info.containers[0].NetworkSettings.Networks"
           - "'molecule-proxy' in traefik_info.containers[0].NetworkSettings.Networks"
 
+    - name: Get proxy network info
+      containers.podman.podman_network_info:
+        name: molecule-proxy
+      become: true
+      register: proxy_network
+
+    - name: Stat the sysctl file of the proxy network's bridge
+      ansible.builtin.stat:
+        path: "{{ proxy_bridge_sysctl_file }}"
+      register: proxy_bridge_sysctl
+
+    - name: Assert netavark wrote the sysctl file, so its removal is tested
+      ansible.builtin.assert:
+        that:
+          - proxy_bridge_sysctl.stat.exists
+
     - name: Detach traefik from the proxy network
       ansible.builtin.include_role:
         name: jaredhocutt.homelab.traefik
@@ -156,9 +173,15 @@
       register: proxy_network_detached
       failed_when: false
 
-    - name: Assert detach removed the drop-in, network and connection
+    - name: Stat the sysctl file of the proxy network's bridge after detach
+      ansible.builtin.stat:
+        path: "{{ proxy_bridge_sysctl_file }}"
+      register: proxy_bridge_sysctl_detached
+
+    - name: Assert detach removed the drop-in, network, connection and sysctl file
       ansible.builtin.assert:
         that:
+          - not proxy_bridge_sysctl_detached.stat.exists
           - "'molecule-proxy' not in traefik_info_detached.containers[0].NetworkSettings.Networks"
           - proxy_files_detached.results | selectattr('stat.exists') | list | length == 0
           - proxy_network_detached.networks | default([]) | length == 0
