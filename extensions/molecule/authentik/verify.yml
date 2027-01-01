@@ -7,6 +7,7 @@
     expected_quadlets:
       - authentik.network
       - authentik-data.volume
+      - authentik-media.volume
       - authentik-certs.volume
       - authentik-templates.volume
       - authentik-postgres-data.volume
@@ -36,19 +37,21 @@
         src: "{{ quadlet_dir }}/authentik-server.container"
       register: server_quadlet
 
-    - name: Assert server container quadlet has the expected image, command, and ports
+    - name: Assert server container quadlet has the expected image, command, ports, and media volume
       ansible.builtin.assert:
         that:
           - "'ghcr.io/goauthentik/server' in (server_quadlet.content | b64decode)"
           - "'9000:9000' in (server_quadlet.content | b64decode)"
           - "'9443:9443' in (server_quadlet.content | b64decode)"
+          - "'authentik-media.volume:/media' in (server_quadlet.content | b64decode)"
 
     - name: Read worker container quadlet contents
       ansible.builtin.slurp:
         src: "{{ quadlet_dir }}/authentik-worker.container"
       register: worker_quadlet
 
-    - name: Assert worker container quadlet uses the same image
+    - name: Assert worker container quadlet uses the same image and media volume
       ansible.builtin.assert:
         that:
           - "'ghcr.io/goauthentik/server' in (worker_quadlet.content | b64decode)"
+          - "'authentik-media.volume:/media' in (worker_quadlet.content | b64decode)"

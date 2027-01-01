@@ -52,6 +52,8 @@ authentik_postgres_container_secrets_defaults:
 authentik_volumes_defaults:
   - name: "{{ authentik_volume_data }}"
     options: "{{ authentik_volume_data_options | default(omit) }}"
+  - name: "{{ authentik_volume_media }}"
+    options: "{{ authentik_volume_media_options | default(omit) }}"
   - name: "{{ authentik_volume_certs }}"
     options: "{{ authentik_volume_certs_options | default(omit) }}"
   - name: "{{ authentik_volume_templates }}"
@@ -63,12 +65,16 @@ authentik_volumes_combined: >-
   {{ authentik_volumes_defaults
   + authentik_volumes }}
 
+# The image ships /data/media as a symlink to /media, and Podman copies it into a
+# new data volume, so uploaded files are only kept if /media is a volume too
 authentik_server_container_volumes_defaults:
   - "{{ authentik_volume_data }}.volume:/data"
+  - "{{ authentik_volume_media }}.volume:/media"
   - "{{ authentik_volume_templates }}.volume:/templates"
 
 authentik_worker_container_volumes_defaults:
   - "{{ authentik_volume_data }}.volume:/data"
+  - "{{ authentik_volume_media }}.volume:/media"
   - "{{ authentik_volume_certs }}.volume:/certs"
   - "{{ authentik_volume_templates }}.volume:/templates"
 

@@ -9,6 +9,7 @@ authentik_postgres_image: docker.io/library/postgres
 authentik_postgres_image_tag: "16"
 
 authentik_volume_data: "{{ authentik_name }}-data"
+authentik_volume_media: "{{ authentik_name }}-media"
 authentik_volume_certs: "{{ authentik_name }}-certs"
 authentik_volume_templates: "{{ authentik_name }}-templates"
 authentik_postgres_volume_data: "{{ authentik_name }}-postgres-data"
