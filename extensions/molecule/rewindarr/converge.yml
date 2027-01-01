@@ -1,0 +1,10 @@
+---
+- name: Converge
+  hosts: all
+  gather_facts: false
+  vars:
+    rewindarr_traefik_enable: false
+  tasks:
+    - name: Include rewindarr role
+      ansible.builtin.include_role:
+        name: jaredhocutt.homelab.rewindarr

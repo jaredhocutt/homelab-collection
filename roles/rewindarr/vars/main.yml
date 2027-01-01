@@ -1,0 +1,57 @@
+---
+# vars file for jaredhocutt.homelab.rewindarr
+
+###############################################################################
+# Environment
+###############################################################################
+
+rewindarr_container_env_defaults: {}
+
+###############################################################################
+# Secrets
+###############################################################################
+
+rewindarr_secrets_defaults: {}
+
+rewindarr_secrets_combined: >-
+  {{ rewindarr_secrets_defaults
+  | combine(rewindarr_secrets, recursive=True) }}
+
+rewindarr_container_secrets_defaults: []
+
+###############################################################################
+# Volumes
+###############################################################################
+
+rewindarr_volumes_defaults:
+  - name: "{{ rewindarr_volume_config }}"
+    options: "{{ rewindarr_volume_config_options | default(omit) }}"
+
+rewindarr_volumes_combined: >-
+  {{ rewindarr_volumes_defaults
+  + rewindarr_volumes }}
+
+rewindarr_container_volumes_defaults:
+  - "{{ rewindarr_volume_config }}.volume:/app/config"
+
+###############################################################################
+# Devices
+###############################################################################
+
+rewindarr_container_devices_defaults: []
+
+###############################################################################
+# Container Labels
+###############################################################################
+
+rewindarr_container_labels_defaults: >
+  {{ rewindarr_traefik_enable
+  | ternary(lookup('jaredhocutt.homelab.traefik_labels', rewindarr_name, rewindarr_traefik_host, '8383',
+      network=rewindarr_traefik_network,
+      auth=rewindarr_traefik_auth, noauth_paths=rewindarr_traefik_noauth_paths), {}) }}
+
+###############################################################################
+# Quadlet Options
+###############################################################################
+
+rewindarr_container_quadlet_options_defaults: []

@@ -1,0 +1,27 @@
+---
+# defaults file for jaredhocutt.homelab.rewindarr
+
+rewindarr_name: rewindarr
+
+rewindarr_image: ghcr.io/raunot/rewindarr
+rewindarr_image_tag: latest
+
+rewindarr_volume_config: "{{ rewindarr_name }}-config"
+
+rewindarr_traefik_enable: true
+rewindarr_traefik_host: "{{ rewindarr_name }}.{{ common_traefik_domain }}"
+rewindarr_traefik_network: "{{ rewindarr_name }}-proxy"
+rewindarr_traefik_auth: false
+rewindarr_traefik_noauth_paths: []
+rewindarr_ports:
+  - 8383:8383
+
+rewindarr_secrets: {}
+rewindarr_volumes: []
+
+rewindarr_container_env: {}
+rewindarr_container_secrets: []
+rewindarr_container_volumes: []
+rewindarr_container_devices: []
+rewindarr_container_labels: {}
+rewindarr_container_quadlet_options: []
