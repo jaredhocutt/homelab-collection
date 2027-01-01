@@ -39,6 +39,40 @@
   loop: "{{ tautulli_volumes_combined }}"
   loop_control:
     label: "{{ item.name }}"
+  register: _tautulli_created_volumes
+
+- name: Reload systemd daemon
+  ansible.builtin.systemd:
+    daemon_reload: true
+  become: true
+  when: _tautulli_created_volumes.changed  # noqa: no-handler
+
+- name: Start config volume service to create it
+  ansible.builtin.systemd:
+    name: "{{ tautulli_volume_config }}-volume.service"
+    state: started
+  become: true
+
+- name: Get config volume info
+  containers.podman.podman_volume_info:
+    name: "{{ tautulli_volume_config }}"
+  become: true
+  register: _tautulli_config_volume_info
+
+# No owner: the image gives everything in /config to its own user on start
+- name: Create scripts directory
+  ansible.builtin.file:
+    path: "{{ _tautulli_config_volume_info.volumes[0].Mountpoint }}/scripts"
+    state: directory
+    mode: "0755"
+  become: true
+
+- name: Copy media info refresh script
+  ansible.builtin.copy:
+    src: refresh_media_info.py
+    dest: "{{ _tautulli_config_volume_info.volumes[0].Mountpoint }}/scripts/refresh_media_info.py"
+    mode: "0755"
+  become: true
 
 - name: Create secrets
   containers.podman.podman_secret:

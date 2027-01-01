@@ -37,3 +37,27 @@
           - "'lscr.io/linuxserver/tautulli' in (container_quadlet.content | b64decode)"
           - "'tautulli-config.volume:/config' in (container_quadlet.content | b64decode)"
           - "'8181:8181' in (container_quadlet.content | b64decode)"
+
+    - name: Get the config volume's mountpoint
+      containers.podman.podman_volume_info:
+        name: tautulli-config
+      register: config_volume_info
+
+    - name: Stat the media info refresh script
+      ansible.builtin.stat:
+        path: "{{ config_volume_info.volumes[0].Mountpoint }}/scripts/refresh_media_info.py"
+      register: refresh_script
+
+    - name: Assert the media info refresh script is executable
+      ansible.builtin.assert:
+        that:
+          - refresh_script.stat.exists
+          - refresh_script.stat.size > 0
+          - refresh_script.stat.mode == "0755"
+
+    - name: Check that the container's Python can load the script
+      ansible.builtin.command:
+        cmd: >-
+          podman exec tautulli python3 -c
+          "import runpy; runpy.run_path('/config/scripts/refresh_media_info.py')"
+      changed_when: false
